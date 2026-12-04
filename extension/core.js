@@ -1,8 +1,8 @@
-export const VERSION='2.6.0';
+export const VERSION='2.6.1';
 export const messages={
  INVALID_CREDENTIALS:'Sai tài khoản, mật khẩu hoặc tài khoản đã bị khóa.',UNAUTHENTICATED:'Phiên đã hết hạn hoặc bị thu hồi. Vui lòng đăng nhập lại.',
  EXTENSION_NOT_ALLOWED:'Extension chưa được cho phép. Thêm ID trong Cài đặt vào CHROME_EXTENSION_IDS trên Vercel rồi redeploy.',
- VERSION_MISMATCH:'Extension và backend khác phiên bản. Cập nhật cả hai lên v2.6.0 rồi tải lại extension.',
+ VERSION_MISMATCH:'Extension và backend khác phiên bản. Cập nhật cả hai lên v2.6.1 rồi tải lại extension.',
  RATE_LIMITED:'Bạn thao tác quá nhanh. Vui lòng chờ rồi thử lại.',NOT_CONFIGURED:'Server chưa cấu hình đầy đủ thông tin HRM.',
  AUTH_NOT_CONFIGURED:'Server chưa cấu hình đăng nhập.',DATABASE_NOT_READY:'Cơ sở dữ liệu chưa được khởi tạo.',DATABASE_UNAVAILABLE:'Không kết nối được cơ sở dữ liệu.',
  AUDIT_UNAVAILABLE:'Chưa ghi được lịch sử. Vui lòng thử lại.',LOGIN_FAILED:'Không đăng nhập được HRM.',AUTH_BLOCKED:'HRM yêu cầu xác minh. Liên hệ quản trị viên.',

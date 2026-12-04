@@ -1,5 +1,7 @@
 import { mkdir,rm,cp,readFile,writeFile } from 'node:fs/promises';
+import {readExtensionIdentity} from './extension-identity.mjs';
 const root=new URL('../',import.meta.url);
+await readExtensionIdentity();
 const dist=new URL('dist/',root);
 const html=await readFile(new URL('public/index.html',root),'utf8');
 const {version}=JSON.parse(await readFile(new URL('package.json',root),'utf8'));

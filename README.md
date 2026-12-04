@@ -1,43 +1,58 @@
-# Master Password V2.6.0 — Chrome Extension Companion
+# Master Password V2.6.1 — Shared Extension Identity
 
-App chạy trên Vercel, đăng nhập bằng tài khoản do admin cấp, lấy master từ HRM, tự copy và đếm thời gian còn hiệu lực. **Đọc DEPLOY.md trước khi nâng cấp.** Từ 2.3.x/2.4.x cần chạy `database/migrate-v2.5.0.sql` trên Neon trước khi deploy. Từ 2.2.0 cần chạy cả migrate-v2.3.0.sql rồi migrate-v2.5.0.sql; không tạo lại tài khoản.
+Source: **Master Password V2.6.1 — Shared Extension Identity.zip**. Web/backend giữ ở thư mục gốc; extension Chrome ở `extension/`. Không cần migration mới từ v2.6.0.
 
-## v2.6.0 — Chrome Extension Companion
+## Thay đổi bản này
 
-Source ZIP: **Master Password V2.6.0 — Chrome Extension Companion.zip**. Giữ source web/backend ở thư mục gốc, thêm extension/; không đổi Root Directory của Vercel. **Không cần chạy migration mới từ v2.5.4.**
+- Thêm public key cố định trong `extension/manifest.json`. Mọi máy cài nguyên bộ extension này bằng Load unpacked có chung ID, không phụ thuộc thư mục máy hay username.
+- Chỉ khai báo **một giá trị** trên Vercel:
 
-### Cài đặt nhanh
+```env
+CHROME_EXTENSION_IDS=bacfnnkfleabeilomjoflnikekbbcjkg
+```
 
-1. Giải nén ZIP vào một thư mục cố định. Mở Chrome → `chrome://extensions` → bật Developer mode → Load unpacked → chọn thư mục `extension` (thư mục có manifest.json).
-2. Copy ID extension trên trang Extensions hoặc vào Cài đặt của extension. Trên Vercel, mở đúng project app → Settings → Environment Variables → thêm `CHROME_EXTENSION_IDS` = ID vừa copy. Nhiều máy/ID: ngăn cách bằng dấu phẩy. Đây là danh sách định danh công khai, không phải secret.
-3. Push/deploy source v2.6.0 lên project Vercel hiện tại; giữ các biến cũ. Sau khi đổi Environment Variables phải redeploy đúng Production/Preview. Không thay HRM_URL bằng URL app Vercel.
-4. Ghim icon extension. Mở Cài đặt → nhập **URL gốc HTTPS của app Master Password trên Vercel**, ví dụ `https://ten-app.vercel.app` → Lưu kết nối → cho phép extension kết nối host đó. Không nhập đường dẫn, query/hash hoặc URL HRM nguồn. Chỉ cấp host đang dùng, không tự cấp mọi website.
-5. Bấm icon → đăng nhập bằng tài khoản app được admin cấp → Get & Copy. Nếu popup mở đến khi có mã, app thử copy; nếu Chrome chặn clipboard, hiện ô copy thủ công. Copy lại kiểm tra phiên trên server rồi mới trả mã còn hiệu lực.
-6. Nếu đóng popup giữa chừng, Get tiếp tục trong phần nền khi Chrome còn chạy; mở lại thấy trạng thái hoặc kết quả, không tự tạo thêm lượt Get. Nếu đóng popup trước khi xong, icon hiện OK khi nhận mã, mở lại rồi bấm Copy lại.
+- Cấp thêm người: tạo tài khoản trên web, gửi cùng bộ extension và URL app. Không thêm ID từng máy, không redeploy khi chỉ tạo tài khoản.
+- Giữ kiểm tra đăng nhập, quyền, hết phiên, khóa/reset, Get/Copy, countdown, job nền và lịch sử theo từng tài khoản từ v2.6.0. ID công khai không phải mật khẩu hoặc cơ chế cấp quyền.
+- `extension/identity.json` ghi ID/fingerprint công khai; `npm run extension:id` hiển thị ID. Build đối chiếu public key với identity, từ chối thiếu/sai khóa. Các bản nâng cấp sau phải giữ nguyên hai file này khi không chủ động đổi danh tính.
+- Không lưu hoặc đóng gói private key. Không cần tài khoản Chrome Web Store để cài thủ công bản này; chưa phát hành Store/tự cập nhật.
 
-**Đọc đầy đủ [extension/README.md](extension/README.md)** để cài nhiều máy, cập nhật, xử lý lỗi và nghiệm thu. Backend vẫn dùng chung tài khoản, kiểm tra quyền/rate limit, cache HRM và lịch sử Get. Thời gian HRM không tự giảm nhờ extension.
+## Boss triển khai một lần
 
-### Phiên và dữ liệu
+1. Thay source backend bằng bản v2.6.1. Vercel vẫn dùng root có package.json, build `npm run build`, output `dist`, Node 22.x.
+2. Settings → Environment Variables → đặt `CHROME_EXTENSION_IDS` đúng giá trị ở trên (chỉ một ID). Giữ nguyên HRM_URL, HRM_USERNAME, HRM_PASSWORD, DATABASE_URL, ADMIN_USERNAME, ADMIN_PASSWORD và SESSION_SECRET.
+3. Push/deploy bản mới; sau khi sửa biến môi trường phải redeploy đúng Production/Preview. Không cần SQL mới.
+4. Gửi cùng thư mục `extension/` và URL app Vercel cho mọi người. Không gửi các biến môi trường/secret server.
+5. Trên web → Tài khoản → tạo username/mật khẩu từng người. Đăng nhập/Get sẽ được ghi nhận theo đúng người dùng.
 
-- Extension chỉ lưu phiên sau khi đăng nhập thành công. Bật **Giữ phiên trên trình duyệt này** để giữ token qua lần mở Chrome tiếp theo đến khi hết hạn; tắt thì phiên nằm trong storage.session và mất khi đóng trình duyệt. Không lưu password app/HRM trong extension.
-- Token extension được mã hóa AES-GCM, ràng buộc với ID extension + origin app; phía server dùng cùng session DB, thời hạn tuyệt đối do admin cấu hình. Không gia hạn khi mở popup/Get/Copy. Đổi mật khẩu, khóa tài khoản, logout hoặc hết hạn vẫn bị từ chối.
-- Master chỉ nằm trong storage.session, có deadline gốc (trừ biên an toàn), không ghi vào storage.local/sync/log. Khi hết hạn, alarm dọn dữ liệu mỗi 30 giây; trước mỗi thao tác luôn kiểm tra deadline và không trả mã hết hạn. Khi Chrome tắt, vùng session bị xóa. Không thể thu hồi nội dung clipboard đã copy trên hệ điều hành.
-- Danh sách ID + CORS là lớp giới hạn client; **không coi ID hay Origin là bằng chứng đăng nhập**. Login cần mật khẩu, các thao tác khác cần bearer hợp lệ và xác thực DB. Web route giữ kiểm tra cookie/CSRF/same-origin riêng. Endpoint extension chỉ cho login/session/logout/get, không mở chức năng admin.
-- Đổi URL app trong Cài đặt xóa phiên và master cũ; nếu có mạng, extension đồng thời yêu cầu thu hồi phiên server. Khi offline và logout, phiên local vẫn bị xóa; thông báo nói rõ chưa thu hồi được trên server, phiên server tự hết hạn theo chính sách.
+## Người dùng cài đặt
 
-### Giới hạn và kiểm tra
+1. Giải nén ZIP. Nếu đã cài v2.6.0, đăng xuất nếu có thể, vào `chrome://extensions` → Remove bản cũ trước, vì ID cũ khác. Lần chuyển sang ID chung cần thiết lập lại URL/đăng nhập; không tự chuyển dữ liệu phiên cũ.
+2. Bật Developer mode → Load unpacked → chọn thư mục `extension` có manifest.json trong bản này.
+3. Kiểm tra ID phải là `bacfnnkfleabeilomjoflnikekbbcjkg`, ghim icon.
+4. Mở Cài đặt → nhập URL HTTPS gốc của **app Master Password trên Vercel**, ví dụ `https://ten-app.vercel.app` → Lưu và cho phép kết nối host. Không nhập URL HRM nguồn hoặc đường dẫn /HeThong.
+5. Đăng nhập bằng tài khoản được cấp → Get & Copy. Tùy chọn giữ phiên chỉ lưu sau đăng nhập thành công, không lưu password.
 
-Chrome Extension Manifest V3, tối thiểu Chrome 120. Trạng thái được lưu qua lần service worker dừng; tác vụ Get chỉ giữ phần nền hoạt động trong lúc yêu cầu đang chạy (timeout 65 giây). Chrome bị thoát, reload extension hoặc process bị dừng có thể ngắt Get; mở lại hiển thị gián đoạn và cho Thử lại. Không tự retry, không tự Get khi Chrome khởi động, không lấy master trước lúc người dùng yêu cầu.
+Hướng dẫn đầy đủ: [extension/README.md](extension/README.md). Những lần cập nhật sau giữ key/ID này có thể thay source rồi Reload; backend và extension cần cùng version. Di chuyển thư mục không đổi ID nhưng vẫn cần Load unpacked lại đường dẫn đúng nếu đã chuyển. Máy mới vẫn cần nhập URL app một lần.
 
-Kiểm tra tự động: `npm ci`, `npm test`, `npm run build`. Test gồm giao diện DOM, state engine, transport, CORS/token, tích hợp PostgreSQL/PGlite về cấp phiên, rate limit, audit, logout/lock/reset/hết hạn. Browser test riêng: `EXTENSION_BROWSER_PATH=<đường dẫn Chrome> npm run test:extension-browser` (Windows PowerShell dùng `$env:EXTENSION_BROWSER_PATH='C:\...\chrome.exe'`). Script kiểm tra bằng backend HTTPS localhost và tài khoản giả, cần OpenSSL; có thể cần tùy chọn/chính sách môi trường cho phép chạy Chrome automation. Kết quả nghiệm thu thực tế ghi ở RELEASE-NOTES.md.
+## Build, kiểm thử và giới hạn
 
-### Nâng cấp và rollback
+Trong thư mục gốc: `npm ci` → `npm test` → `npm run build`. `npm run extension:id` kiểm tra nhanh ID. Xem RELEASE-NOTES.md để biết kết quả thực tế. Bộ kiểm thử gồm DB/auth/Get từ phiên bản cũ, core/popup extension và kiểm tra khóa/ID cố định ở nhiều đường dẫn.
 
-Deploy source backend trước, sau đó trên `chrome://extensions` bấm Reload với source extension cùng v2.6.0. Giữ thư mục extension ổn định: di chuyển/giải nén sang đường dẫn mới có thể tạo ID khác; cập nhật CHROME_EXTENSION_IDS và redeploy khi ID thay đổi. Nếu đưa lên Chrome Web Store sau này, thêm ID Store mới vào allowlist. Extension phát hiện lệch version và yêu cầu cập nhật cả backend/extension. Rollback source web/backend về v2.5.4 sẽ làm extension ngừng kết nối nhưng không cần rollback DB; tài khoản/dữ liệu cũ được giữ.
+Chrome tối thiểu 120. Source đã kiểm tra tự động và build; chưa nghiệm thu cài bản này trên Chrome desktop kết nối Vercel/HRM của Boss. Chrome đầy đủ bị môi trường chặn khởi động ở bản trước; browser test vẫn được giữ để chạy trên máy phù hợp. Không cam kết tốc độ HRM mới dưới 10 giây. Khi Chrome đóng/reload/process dừng, Get nền có thể bị ngắt và sẽ hiện Thử lại, không chạy xuyên khi trình duyệt tắt.
 
-### Bản kế tiếp (đề xuất, chưa xây dựng)
+Phiên được giữ đến thời hạn tuyệt đối do admin đặt. Master chỉ ở storage.session theo hiệu lực gốc, không lưu local/sync/log; Copy kiểm tra phiên server nên khi offline sẽ không copy. Alarm dọn quá hạn tối đa 30 giây, thao tác chặn ngay khi hết deadline. Clipboard hệ điều hành đã copy không tự xóa.
 
-**v2.6.1 — Extension Setup & Reliability Polish:** kiểm tra kết nối trực tiếp ở màn Cài đặt, hướng dẫn lỗi theo bước và hoàn thiện phân phối nhiều máy sau nghiệm thu Chrome thực tế. Gửi ZIP v2.6.0 khi muốn tiếp tục.
+## Nâng cấp / rollback
+
+Không có thay đổi DB. Gỡ v2.6.0 và cài v2.6.1 là bước chuyển ID duy nhất cho người dùng cũ. Nếu rollback backend về v2.6.0, cần dùng extension cùng version và cấu hình ID bản đó; không xóa tài khoản hoặc dữ liệu.
+
+## Phiên bản kế tiếp đề xuất
+
+**v2.6.2 — Extension Setup & Reliability Polish**: kiểm tra kết nối ngay trong Cài đặt, hướng dẫn lỗi theo bước và cải thiện cài đặt nội bộ theo kết quả nghiệm thu. Chưa triển khai. Khi cần tiếp tục, gửi ZIP bản này.
+
+---
+
+## Lịch sử web trước extension
 
 ## Thay đổi 2.5.4 — Configurable HRM URL
 

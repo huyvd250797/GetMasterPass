@@ -6,4 +6,5 @@
 | v2.5.3 | Đã có | Nhớ đăng nhập web | localStorage sau login thành công | Sai mật khẩu không lưu | v2.5.2 |
 | v2.5.4 | Đã có | HRM_URL | Tách cache/browser theo URL | Không dùng mã website cũ | v2.5.3 |
 | v2.6.0 — Chrome Extension Companion | Đã triển khai source; chờ nghiệm thu Chrome/Vercel/HRM thật | Login, giữ phiên, Get/Copy, countdown, background job, cài đặt | Endpoint extension dùng handler cũ; không migration | Unit/DOM/PGlite + build đạt; trạng thái browser thật ở RELEASE-NOTES.md | v2.5.4; cấu hình ID/URL |
-| v2.6.1 — Extension Setup & Reliability Polish | Đề xuất, chưa chốt | Kiểm tra kết nối ở Cài đặt, hướng dẫn lỗi, phân phối nhiều máy | Dựa trên nghiệm thu bản đầu | Boss chọn triển khai | v2.6.0 |
+| v2.6.1 — Shared Extension Identity | Đã triển khai source; chờ nghiệm thu Chrome thật | Một ID chung cho cài nội bộ | Public key cố định; build guard, không migration | Khóa hợp lệ, cùng ID qua đường dẫn, build/test đạt | v2.6.0 |
+| v2.6.2 — Extension Setup & Reliability Polish | Đề xuất, chưa chốt | Kiểm tra kết nối ở Cài đặt, hướng dẫn lỗi | Sau nghiệm thu | Boss chọn triển khai | v2.6.1 |

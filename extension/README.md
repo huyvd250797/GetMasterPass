@@ -1,20 +1,30 @@
-# Master Password V2.6.0 — Chrome Extension Companion
+# Master Password V2.6.1 — Shared Extension Identity
 
-## Cài lần đầu
+**ID chung: `bacfnnkfleabeilomjoflnikekbbcjkg`**. Mọi người cài cùng bộ này có chung ID. Vẫn cần tài khoản app riêng được admin cấp.
 
-1. Giải nén ZIP và giữ nguyên thư mục này trên máy. Chrome tối thiểu 120.
-2. Mở `chrome://extensions`, bật Developer mode (góc phải), chọn Load unpacked → chọn **thư mục extension**, nơi có manifest.json. Không chọn ZIP hoặc thư mục cha.
-3. Copy ID vừa xuất hiện. Trong project Vercel của app, Settings → Environment Variables → thêm `CHROME_EXTENSION_IDS`, giá trị là ID đó. Nếu có nhiều ID, dùng dấu phẩy, ví dụ `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa,bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb`. Các ID mẫu không phải ID của bản cài thật.
-4. Deploy backend v2.6.0 từ source thư mục gốc. Chọn đúng môi trường Vercel và redeploy sau khi thay biến.
-5. Ghim icon từ menu Extensions Chrome. Bấm icon → Thiết lập kết nối (hoặc bánh răng) → nhập URL HTTPS gốc của **app Master Password**, ví dụ https://ten-app.vercel.app → Lưu kết nối → cho phép quyền kết nối host này.
-6. Mở icon lại, nhập username/mật khẩu được cấp → Đăng nhập. Tùy chọn Giữ phiên chỉ lưu sau thành công; không lưu password. Hết thời hạn admin vẫn phải login lại.
-7. Bấm Get & Copy. Khi popup mở và nhận kết quả, tự thử copy. Nếu đóng popup thì kết quả vẫn có thể nhận trong phần nền, icon OK: mở popup và bấm Copy lại. Copy lại kiểm tra phiên server trước khi copy.
+## Quản trị cấu hình một lần
 
-## Cài nhiều máy và cập nhật
+Trên đúng Vercel project/môi trường → Settings → Environment Variables:
 
-Mỗi máy cài thủ công có thể có ID khác. Quản trị thêm ID vào CHROME_EXTENSION_IDS, redeploy; không gửi secret cho người dùng. Không tự điền URL Vercel vì source chưa có URL deployment của Boss; mỗi trình duyệt thiết lập URL một lần.
+```env
+CHROME_EXTENSION_IDS=bacfnnkfleabeilomjoflnikekbbcjkg
+```
 
-Khi cập nhật, thay source, deploy backend rồi bấm Reload extension. Không xóa/move thư mục đang Load unpacked. Nếu ID thay đổi, cập nhật allowlist. Bản đầu chưa phát hành Store và chưa tự cập nhật qua Store.
+Deploy source backend v2.6.1; redeploy sau thay biến. Chỉ dùng một giá trị trên, không thêm theo máy. Tạo thêm tài khoản trên web không cần sửa ID/redeploy. Backend Get/auth/audit và chính sách phiên vẫn dùng chung như trước. Không có migration mới.
+
+## Người dùng cài đặt
+
+1. Giải nén. Nếu đã cài extension v2.6.0: đăng xuất nếu có thể, vào chrome://extensions → Remove bản cũ. Bản mới có ID chung khác nên cần cài lại một lần và login lại.
+2. Chrome từ 120: chrome://extensions → Developer mode → Load unpacked → chọn thư mục extension có manifest.json của bản v2.6.1.
+3. ID phải khớp giá trị chung ở trên. Ghim icon; mở Cài đặt → URL HTTPS gốc của app Master Password Vercel, ví dụ https://ten-app.vercel.app → Lưu/cho phép host.
+4. Đăng nhập bằng username/password được admin cấp → Get & Copy. Không nhập URL HRM vào phần cấu hình app.
+5. Nếu đóng popup khi đang Get, mở lại xem cùng job; khi icon OK, mở và bấm Copy lại. Chưa có cơ chế tự chạy khi Chrome tắt.
+
+## Giữ ID trong các bản sau
+
+manifest.json có trường key là PUBLIC KEY, không phải secret. Không sửa hoặc tạo lại key khi nâng version. identity.json ghi ID/fingerprint; npm run extension:id và npm run build kiểm tra khớp khóa. Cùng public key cho cùng ID dù nằm trong thư mục khác. Khi chuyển thư mục cần Load unpacked lại đúng đường dẫn.
+
+Các bản sau cùng ID chỉ thay source rồi Reload (backend và extension cùng version); không cần thêm ID trên Vercel. Máy mới vẫn nhập URL app và login bằng tài khoản riêng. Bản này cài thủ công, chưa phát hành Chrome Web Store/tự cập nhật. Không đóng gói private key; việc phát hành Store sau này là một bước triển khai riêng.
 
 ## Giữ phiên và dữ liệu
 
@@ -41,7 +51,7 @@ storage: giữ cấu hình/phiên/trạng thái. alarms: dọn dữ liệu hết
 | Thông báo | Cách xử lý |
 | --- | --- |
 | Extension chưa được cho phép | So ID thực với CHROME_EXTENSION_IDS, chọn đúng project/môi trường rồi redeploy |
-| Khác phiên bản | Deploy backend và Reload extension cùng v2.6.0 |
+| Khác phiên bản | Deploy backend và Reload extension cùng v2.6.1 |
 | Chưa cấp quyền kết nối | Mở Cài đặt và Lưu lại, cho phép host; kiểm tra Site access trong chi tiết extension |
 | Không kết nối được app | URL phải HTTPS gốc của app; kiểm tra mạng, deployment/Access Protection. Không dùng URL HRM hoặc link Preview có đăng nhập Vercel chặn API |
 | Server trả kết quả chưa hợp lệ | Kiểm tra URL app và log deploy; mở Chi tiết lỗi Get, không gửi password/master vào log |

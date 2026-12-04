@@ -1,39 +1,42 @@
-# Master Password V2.6.0 — Chrome Extension Companion
+# Master Password V2.6.1 — Shared Extension Identity
 
-## Đã triển khai
+## Kết quả
 
-- Source web/backend v2.6.0 ở thư mục gốc; extension Chrome MV3 trong extension/.
-- Login, hiện/ẩn mật khẩu, giữ phiên có lựa chọn sau thành công; không lưu password trong extension.
-- Get & Copy, Copy lại (xác thực phiên trước khi copy), countdown, thời gian nguyên giây độc lập % ước tính; mã/lỗi/thử lại; manual clipboard fallback; logout và mở web admin.
-- Get trong service worker, storage.session lưu trạng thái/master tạm, tránh Get trùng, badge OK, bỏ kết quả sau logout/hết phiên/đổi URL; lần worker khởi động lại nhận diện job bị ngắt.
-- Backend extension adapter với token AES-GCM ràng buộc ID/origin, allowlist CHROME_EXTENSION_IDS, kiểm tra phiên/rate limit/audit dùng handler cũ. Các route web giữ same-origin/cookie/CSRF hiện có.
-- Không có migration mới từ v2.5.4. Không nâng dependency. Giữ HRM_URL và cấu hình HRM trên server.
+Mọi người cài nguyên thư mục extension của bản này bằng Chrome Load unpacked dùng chung ID:
 
-## Kết quả kiểm tra thực tế trong môi trường bàn giao
+```env
+CHROME_EXTENSION_IDS=bacfnnkfleabeilomjoflnikekbbcjkg
+```
+
+Boss đặt giá trị duy nhất trên Vercel và redeploy source v2.6.1. Sau đó chỉ tạo tài khoản khi thêm người; không sửa allowlist/redeploy cho từng người. Người dùng vẫn cấu hình URL app một lần và đăng nhập tài khoản được cấp.
+
+## Thay đổi
+
+- Thêm public manifest.key cố định và extension/identity.json (ID + SHA-256 fingerprint công khai). Không tạo file hoặc đóng gói private key.
+- scripts/extension-identity.mjs cung cấp npm run extension:id và kiểm tra key/ID/fingerprint trước build, giúp tránh thay đổi ID ngoài ý muốn trong lần nâng cấp sau.
+- Bump backend, manifest, core, UI, lockfile lên 2.6.1. Cập nhật mẫu cấu hình, hướng dẫn cài hàng loạt, hướng dẫn chuyển từ bản cũ.
+- Không thay thuật toán auth, adapter, mã hóa token, audit, thời hạn phiên, HRM/cache hoặc database. ID chỉ định danh bộ extension, không thay quyền sử dụng theo tài khoản.
+
+## Kiểm tra đã chạy
 
 | Kiểm tra | Kết quả |
 | --- | --- |
-| npm ci --ignore-scripts --no-audit --no-fund | Thành công |
-| npm test | 162 kiểm thử đạt, 0 lỗi, 0 bỏ qua |
-| npm run build | Thành công, output dist; kiểm tra version extension/backend khớp |
-| node --check các script extension và browser test | Thành công |
-| Render giao diện Chromium headless shell | Đã xem 4 trạng thái login/idle/pending/ready ở rộng 376px; Chrome APIs được mô phỏng, đây là QA giao diện, không phải cài extension thật |
-| Test native Chrome extension qua npm run test:extension-browser | Bị chặn khi khởi động Chrome đầy đủ bởi môi trường (process singleton socket không được phép); chưa đến bước chạy luồng extension thật. Không được tính là test đã đạt hoặc bỏ qua |
-| HRM và Vercel của Boss | Chưa chạy hoặc đo trên deployment thật; chưa có URL app/ID extension thực tế để cấu hình |
+| npm run extension:id | ID khớp bacfnnkfleabeilomjoflnikekbbcjkg |
+| npm test | 165 kiểm thử đạt, 0 lỗi, 0 bỏ qua |
+| npm run build | Thành công; version đồng bộ; guard key/ID đạt |
+| Identity tests | DER/SPKI hợp lệ, hash/ID khớp bản cam kết; cùng ID ở hai đường dẫn/máy giả lập và khi đổi version; từ chối key thiếu/sai/thay thế |
+| Chrome desktop cài extension và Vercel/HRM thật | Chưa nghiệm thu; bản trước môi trường chặn Chrome đầy đủ tại bước process singleton socket. Bản này không ghi native browser test là đã đạt |
 
-Unit/integration được chạy bằng Node v24.22.3 có sẵn; package/hosting vẫn khai báo Node 22.x theo source trước, chưa chạy riêng runtime Node 22 trong môi trường này. PGlite chạy schema PostgreSQL và kiểm tra phiên 1 giờ, lỗi login, issued audit, logout/lock/reset/expiry và kết quả muộn. Core tests mô phỏng Chrome storage/network/lifecycle; không thay thế kiểm thử trên Chrome desktop.
+Kiểm thử chạy bằng Node v24.22.3 có sẵn, source/hosting giữ yêu cầu Node 22.x như baseline; chưa kiểm tra runtime Node 22 riêng. UI/DB/core regression vẫn chạy đầy đủ. Native browser test npm run test:extension-browser giữ lại cho máy phù hợp, không skip hoặc giả kết quả.
 
-Lệnh browser test được giữ nguyên trong source để chạy trên máy cho phép Chrome automation, không skip hoặc đánh dấu pass giả. Nó dùng backend HTTPS localhost/tài khoản giả, cần OpenSSL và EXTENSION_BROWSER_PATH. Bản test dùng bản sao extension có host localhost được cấp trước; bản bàn giao vẫn chỉ dùng optional host permission.
+Tài liệu Chrome chính thức về manifest.key: https://developer.chrome.com/docs/extensions/reference/manifest/key . Trường key giữ ID của extension khi load trong chế độ phát triển. Bản bàn giao áp dụng cho cài nội bộ Load unpacked, chưa phát hành Store/tự cập nhật.
 
-## Việc Boss cần làm
+## Chuyển từ v2.6.0
 
-1. Load unpacked thư mục extension, lấy ID thật.
-2. Thêm ID vào CHROME_EXTENSION_IDS trên đúng Vercel project/môi trường rồi deploy source backend này.
-3. Cài đặt extension → URL HTTPS gốc của app Vercel → Lưu/cho phép host.
-4. Đăng nhập/Get/Copy và chạy checklist trong extension/README.md trên Chrome thật. Không nhập URL HRM vào ô URL app.
+Người đã cài v2.6.0: đăng xuất nếu có thể, gỡ extension cũ, Load unpacked thư mục extension bản v2.6.1, kiểm tra ID chung rồi nhập URL app và login lại. Vì ID mới, dữ liệu cấu hình/phiên local cũ không tự chuyển. Những lần sau giữ manifest.key + identity.json để giữ ID.
 
-Chưa push GitHub, chưa deploy Vercel, chưa phát hành Chrome Web Store. Không cam kết tốc độ HRM dưới 10 giây. Chạy nền chỉ trong vòng đời Chrome, không chạy khi trình duyệt tắt. Khi có kết quả lúc popup đã đóng, mở lại và bấm Copy lại.
+Không có migration mới từ v2.6.0. Không cần tạo DB mới, không xóa user/lịch sử. Chưa push GitHub, chưa deploy Vercel của Boss. Giữ nguyên URL/secret HRM trên server.
 
-## Bản tiếp theo đề xuất
+## Tiếp theo đề xuất
 
-v2.6.1 — Extension Setup & Reliability Polish: kiểm tra kết nối ở Cài đặt, hướng dẫn lỗi theo bước và cải thiện phân phối nhiều máy sau nghiệm thu. Chưa bắt đầu triển khai.
+v2.6.2 — Extension Setup & Reliability Polish: kiểm tra kết nối ngay ở Cài đặt và cải thiện hướng dẫn lỗi sau nghiệm thu. Chưa triển khai.

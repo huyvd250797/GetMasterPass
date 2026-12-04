@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Master Password Companion",
-  "version": "2.6.0",
+  "version": "2.6.1",
   "description": "Get và copy master bằng tài khoản được cấp trên Master Password.",
   "minimum_chrome_version": "120",
   "permissions": [
@@ -32,5 +32,6 @@
   },
   "content_security_policy": {
     "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'"
-  }
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAwIK4RG7LSNoBN9UlTg2hS+fWNaMSjH5TySv0d1dvN/S54aP9J7SCi67PgNT3MhuKVopEcU0R9suK2L/zx5nXFTELKFVVUa6mpjmSppkARQ/C2dQLHA/SlunlbpTyxAJXyWSk1PgEAyl8MdZTMzXgQ9Qf8uTleEsenISCMZw53qMpQ8Bvu0eQN5OJzIG0camUCGDUVsysr99OYuOFPAwUCHqdTzC6xQzgv/JcoadxVqxNbs0y2rh2ih71MDSvUcnJFa9IFPaZe+hkYP56a/3lXDuCmOc9q23OrAqiUWXLtQqvg0sSDp8kAe1rOWaAOfP85p1jp7/p9JJMdCmhzWpoowIDAQAB"
 }

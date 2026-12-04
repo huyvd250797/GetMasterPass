@@ -1,5 +1,13 @@
 # Changelog
 
+## v2.6.1 — Shared Extension Identity
+
+- Cố định public manifest.key cho cài nội bộ bằng Load unpacked. ID chung bacfnnkfleabeilomjoflnikekbbcjkg, chỉ một giá trị CHROME_EXTENSION_IDS cho mọi máy.
+- Thêm identity.json và guard ở build, CLI npm run extension:id, kiểm thử cùng key ở nhiều đường dẫn và từ chối key sai/đổi ngoài ý muốn.
+- Cập nhật cấu hình mẫu và hướng dẫn admin/người dùng. Máy từ v2.6.0 cần gỡ/cài lại một lần; sau đó giữ key qua mọi bản.
+- Không thay auth/Get/audit/chính sách phiên, không migration. Không phát hành Store hoặc tạo file private key.
+
+
 ## v2.6.0 — Chrome Extension Companion
 
 - Thêm Chrome MV3 extension: popup/config, đăng nhập, giữ phiên tùy chọn, Get & Copy, Copy lại, countdown, % ước tính/thời gian thực, lỗi/thử lại, logout, mở web cho admin.

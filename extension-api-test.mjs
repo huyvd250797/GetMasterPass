@@ -18,7 +18,7 @@ test('extension token is encrypted, authenticated and bound to extension ID, app
 });
 test('extension route denies unknown origins, ID mismatch, stale version, unknown actions and malformed bodies before data access',async()=>{
  let calls=0;const options={env,loadStore:async()=>{calls++;throw 0;}};
- for(const [r,status]of [[request('login','',{Origin:'https://evil.invalid'}),403],[request('login','',{Origin:'chrome-extension://'+otherId}),403],[request('login','',{'X-Extension-Id':otherId}),403],[request('login','',{'X-App-Version':'2.5.4'}),409],[request('create'),400],[request('session'),401],[request('login','',{}, {password:'x'.repeat(9000)}),400]]){
+ for(const [r,status]of [[request('login','',{Origin:'https://evil.invalid'}),403],[request('login','',{Origin:'chrome-extension://'+otherId}),403],[request('login','',{'X-Extension-Id':otherId}),403],[request('login','',{'X-App-Version':'2.6.0'}),409],[request('create'),400],[request('session'),401],[request('login','',{}, {password:'x'.repeat(9000)}),400]]){
   const response=await handleExtensionRequest(r,options);assert.equal(response.status,status);assert.equal(response.headers.get('set-cookie'),null);
  }
  assert.equal(calls,0);assert.equal((await handleExtensionRequest(request('login'),{...options,env:{...env,CHROME_EXTENSION_IDS:''}})).status,403);
