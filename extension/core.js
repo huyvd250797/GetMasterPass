@@ -1,8 +1,8 @@
-export const VERSION='2.6.1';
+export const VERSION='2.6.2';
 export const messages={
  INVALID_CREDENTIALS:'Sai tài khoản, mật khẩu hoặc tài khoản đã bị khóa.',UNAUTHENTICATED:'Phiên đã hết hạn hoặc bị thu hồi. Vui lòng đăng nhập lại.',
  EXTENSION_NOT_ALLOWED:'Extension chưa được cho phép. Thêm ID trong Cài đặt vào CHROME_EXTENSION_IDS trên Vercel rồi redeploy.',
- VERSION_MISMATCH:'Extension và backend khác phiên bản. Cập nhật cả hai lên v2.6.1 rồi tải lại extension.',
+ VERSION_MISMATCH:'Extension và backend khác phiên bản. Cập nhật cả hai lên v2.6.2 rồi tải lại extension.',
  RATE_LIMITED:'Bạn thao tác quá nhanh. Vui lòng chờ rồi thử lại.',NOT_CONFIGURED:'Server chưa cấu hình đầy đủ thông tin HRM.',
  AUTH_NOT_CONFIGURED:'Server chưa cấu hình đăng nhập.',DATABASE_NOT_READY:'Cơ sở dữ liệu chưa được khởi tạo.',DATABASE_UNAVAILABLE:'Không kết nối được cơ sở dữ liệu.',
  AUDIT_UNAVAILABLE:'Chưa ghi được lịch sử. Vui lòng thử lại.',LOGIN_FAILED:'Không đăng nhập được HRM.',AUTH_BLOCKED:'HRM yêu cầu xác minh. Liên hệ quản trị viên.',
@@ -18,17 +18,18 @@ export function normalizeBase(raw){
  try{const u=new URL(String(raw).trim());if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash||!['','/'].includes(u.pathname))throw 0;return u.origin;}
  catch{throw new Error('INVALID_URL');}
 }
-export function createCompanion({chrome:api,fetch:fetcher=fetch,wall=()=>Date.now(),mono=()=>performance.now(),schedule=setInterval,cancel=clearInterval}={}){
+export function createCompanion({chrome:api,fetch:fetcher=fetch,wall=()=>Date.now(),mono=()=>performance.now(),schedule=setInterval,cancel=clearInterval,onState=async()=>{}}={}){
  let auth=null,config=null,state={phase:'idle'},epoch=0,pending=null,bootPromise,logging=false;
  const bornWall=wall(),bornMono=mono();let seen=bornWall;
  const now=()=>seen=Math.max(seen,wall(),bornWall+mono()-bornMono);
  const knownError=e=>Object.hasOwn(messages,e?.message)?e.message:'FAILED';
  const diagnostic=d=>['error','stage','reason','requestId'].map(k=>[k,d?.[k]]).filter(([,v])=>typeof v==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(v)).map(([k,v])=>k+': '+v).join('\n');
  async function badge(){
-  const text=state.phase==='pending'?'…':state.phase==='ready'?'OK':state.phase==='error'?'!':'';
+  const valid=auth&&auth.expiresAt>now()&&state.master?.expiresAt>now();
+  const text=state.phase==='pending'?'…':state.phase==='ready'&&valid?'OK':state.phase==='error'?'!':'';
   await api.action.setBadgeText({text});await api.action.setBadgeBackgroundColor({color:state.phase==='ready'?'#18a778':'#da8b30'});
  }
- async function save(){await api.storage.session.set({companionState:state});await badge();}
+ async function save(){await api.storage.session.set({companionState:state});await badge();await onState(publicState());}
  async function discardAuth(){auth=null;state={phase:'idle'};await api.storage.local.remove('companionAuth');await api.storage.session.remove('companionAuth');await save();}
  async function init(){
   if(!bootPromise)bootPromise=(async()=>{
@@ -40,6 +41,7 @@ export function createCompanion({chrome:api,fetch:fetcher=fetch,wall=()=>Date.no
    if(auth&&(!Number.isFinite(auth.expiresAt)||auth.expiresAt<=now()||auth.base!==config?.base))await discardAuth();
    else if(state.phase==='pending'){state={phase:'error',error:'INTERRUPTED',durationMs:Math.max(0,now()-state.startedAt)};await save();}
    await expire();
+   await badge();await onState(publicState());
   })();return bootPromise;
  }
  async function expire(){
@@ -92,7 +94,7 @@ export function createCompanion({chrome:api,fetch:fetcher=fetch,wall=()=>Date.no
    auth.expiresAt=Math.min(auth.expiresAt,now()+data.sessionRemainingMs);
    auth.user=data.user;
    await api.storage.session.set({companionAuth:auth});if(auth.remember)await api.storage.local.set({companionAuth:auth});
-   await expire();return publicState();
+   await expire();await badge();await onState(publicState());return publicState();
   }catch(e){
    if(epoch===revision&&auth===current&&e.message==='UNAUTHENTICATED'){epoch++;pending?.controller.abort();await discardAuth();}
    throw e;
@@ -158,6 +160,6 @@ export function createCompanion({chrome:api,fetch:fetcher=fetch,wall=()=>Date.no
   if(!state.master||state.master.expiresAt<=now())throw new Error('MASTER_EXPIRED');
   return {password:state.master.password,expiresAt:state.master.expiresAt,requestId:state.master.requestId};
  }
- return {snapshot,refresh,login,logout,configure,startGet,copy,expire:async()=>{await init();await expire();return publicState();},
+ return {snapshot,refresh,login,logout,configure,startGet,copy,expire:async()=>{await init();await expire();await badge();await onState(publicState());return publicState();},
   wait:async()=>{await pending?.done;},error:knownError};
 }

@@ -1,5 +1,7 @@
 import {createCompanion,messages} from './core.js';
-const companion=createCompanion({chrome});
+import {createExpiryScheduler,EXPIRY_ALARM} from './expiry.js';
+const expiry=createExpiryScheduler({chrome,expire:()=>companion.expire()});
+const companion=createCompanion({chrome,onState:state=>expiry.sync(state)});
 const trusted=sender=>sender.id===chrome.runtime.id&&[chrome.runtime.getURL('popup.html'),chrome.runtime.getURL('options.html')].includes(sender.url);
 chrome.runtime.onMessage.addListener((message,sender,respond)=>{
  if(!trusted(sender))return false;
@@ -17,8 +19,9 @@ chrome.runtime.onMessage.addListener((message,sender,respond)=>{
  })().then(data=>respond({ok:true,data})).catch(e=>respond({ok:false,error:companion.error(e),message:messages[companion.error(e)]}));
  return true;
 });
-chrome.alarms.onAlarm.addListener(alarm=>{if(alarm.name==='master-expiry')void companion.expire();});
-async function arm(){await companion.snapshot();await chrome.alarms.create('master-expiry',{periodInMinutes:.5});}
+chrome.alarms.onAlarm.addListener(alarm=>{if(alarm.name===EXPIRY_ALARM)void companion.expire().catch(()=>{});});
+// Restoring state repaints stale badges and re-creates the deadline alarm.
+async function arm(){await companion.snapshot();}
 chrome.runtime.onInstalled.addListener(()=>{void arm();});
 chrome.runtime.onStartup.addListener(()=>{void arm();});
 void arm();

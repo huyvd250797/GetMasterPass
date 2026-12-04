@@ -1,6 +1,14 @@
-# Master Password V2.6.1 — Shared Extension Identity
+# Master Password V2.6.2 — Master Expiry Badge Sync
 
 **ID chung: `bacfnnkfleabeilomjoflnikekbbcjkg`**. Mọi người cài cùng bộ này có chung ID. Vẫn cần tài khoản app riêng được admin cấp.
+
+## Badge OK
+
+Get thành công → hiện OK. Đến lúc master hết hiệu lực theo countdown nguồn → xóa OK và mã tạm mà không cần mở popup. Lần Get thành công tiếp theo hiện lại OK. Không tự Get hoặc reset mã trên HRM.
+
+HRM reset sớm ngoài countdown không được phát hiện tức thì vì chưa có kênh sự kiện từ HRM. Khi Chrome/máy ngủ hoặc bị dừng, alarm có thể trễ; khi chạy lại sẽ kiểm tra lại deadline. Không cho Copy mã đã hết hạn.
+
+Từ v2.6.1: deploy backend mới, thay source extension tại thư mục đang dùng rồi Reload, giữ cùng ID. Không cần gỡ/cài lại hoặc thay CHROME_EXTENSION_IDS. Sau reload có thể cần đăng nhập/Get lại theo phiên hiện tại.
 
 ## Quản trị cấu hình một lần
 
@@ -10,12 +18,12 @@ Trên đúng Vercel project/môi trường → Settings → Environment Variable
 CHROME_EXTENSION_IDS=bacfnnkfleabeilomjoflnikekbbcjkg
 ```
 
-Deploy source backend v2.6.1; redeploy sau thay biến. Chỉ dùng một giá trị trên, không thêm theo máy. Tạo thêm tài khoản trên web không cần sửa ID/redeploy. Backend Get/auth/audit và chính sách phiên vẫn dùng chung như trước. Không có migration mới.
+Deploy source backend v2.6.2; redeploy sau thay biến. Chỉ dùng một giá trị trên, không thêm theo máy. Tạo thêm tài khoản trên web không cần sửa ID/redeploy. Backend Get/auth/audit và chính sách phiên vẫn dùng chung như trước. Không có migration mới.
 
 ## Người dùng cài đặt
 
 1. Giải nén. Nếu đã cài extension v2.6.0: đăng xuất nếu có thể, vào chrome://extensions → Remove bản cũ. Bản mới có ID chung khác nên cần cài lại một lần và login lại.
-2. Chrome từ 120: chrome://extensions → Developer mode → Load unpacked → chọn thư mục extension có manifest.json của bản v2.6.1.
+2. Chrome từ 120: chrome://extensions → Developer mode → Load unpacked → chọn thư mục extension có manifest.json của bản v2.6.2.
 3. ID phải khớp giá trị chung ở trên. Ghim icon; mở Cài đặt → URL HTTPS gốc của app Master Password Vercel, ví dụ https://ten-app.vercel.app → Lưu/cho phép host.
 4. Đăng nhập bằng username/password được admin cấp → Get & Copy. Không nhập URL HRM vào phần cấu hình app.
 5. Nếu đóng popup khi đang Get, mở lại xem cùng job; khi icon OK, mở và bấm Copy lại. Chưa có cơ chế tự chạy khi Chrome tắt.
@@ -30,7 +38,7 @@ Các bản sau cùng ID chỉ thay source rồi Reload (backend và extension c�
 
 - Không chọn giữ phiên: token chỉ ở chrome.storage.session, mất khi đóng Chrome; popup đóng không mất phiên.
 - Chọn giữ phiên: token mã hóa do server cấp nằm chrome.storage.local, đến deadline thực; không tự kéo dài. Không lưu password app/HRM.
-- Master chỉ giữ trong storage.session theo thời gian nguồn; mất khi đóng Chrome, logout hoặc hết hạn. Alarm dọn hết hạn trong tối đa 30 giây, từng thao tác chặn ngay theo deadline.
+- Master chỉ giữ trong storage.session theo thời gian nguồn; mất khi đóng Chrome, logout hoặc hết hạn. Badge OK và mã tạm được xóa theo lịch deadline; Chrome có thể trì hoãn alarm khi ngủ/tạm dừng, từng thao tác vẫn chặn ngay theo deadline.
 - Core chỉ trả mã cho popup khi có yêu cầu Copy và đã xác thực phiên với server. State dùng để dựng UI không chứa token/password. Khi offline không cho Copy để tránh bỏ qua thu hồi quyền.
 - Clipboard đã copy không tự xóa; nếu Chrome chặn ghi, giao diện cung cấp ô Copy thủ công khi còn hiệu lực.
 - Đổi URL app sẽ xóa phiên và master cũ. Phải đăng nhập lại. Đây là URL app, HRM_URL được admin đổi trên server.
@@ -51,7 +59,7 @@ storage: giữ cấu hình/phiên/trạng thái. alarms: dọn dữ liệu hết
 | Thông báo | Cách xử lý |
 | --- | --- |
 | Extension chưa được cho phép | So ID thực với CHROME_EXTENSION_IDS, chọn đúng project/môi trường rồi redeploy |
-| Khác phiên bản | Deploy backend và Reload extension cùng v2.6.1 |
+| Khác phiên bản | Deploy backend và Reload extension cùng v2.6.2 |
 | Chưa cấp quyền kết nối | Mở Cài đặt và Lưu lại, cho phép host; kiểm tra Site access trong chi tiết extension |
 | Không kết nối được app | URL phải HTTPS gốc của app; kiểm tra mạng, deployment/Access Protection. Không dùng URL HRM hoặc link Preview có đăng nhập Vercel chặn API |
 | Server trả kết quả chưa hợp lệ | Kiểm tra URL app và log deploy; mở Chi tiết lỗi Get, không gửi password/master vào log |

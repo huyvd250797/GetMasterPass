@@ -9,7 +9,7 @@ if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error('Version must use X.Y.Z');
 const extension=JSON.parse(await readFile(new URL('extension/manifest.json',root),'utf8'));
 const {VERSION:extensionVersion}=await import('../extension/core.js');
 if(extension.version!==version||extensionVersion!==version)throw new Error('Extension version differs from backend');
-for(const name of ['popup.html','popup.js','options.html','options.js','core.js','background.js','ui.css'])await readFile(new URL('extension/'+name,root));
+for(const name of ['popup.html','popup.js','options.html','options.js','core.js','background.js','expiry.js','ui.css'])await readFile(new URL('extension/'+name,root));
 
 await rm(dist,{recursive:true,force:true});
 await mkdir(dist,{recursive:true});

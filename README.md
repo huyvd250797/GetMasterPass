@@ -1,8 +1,16 @@
-# Master Password V2.6.1 — Shared Extension Identity
+# Master Password V2.6.2 — Master Expiry Badge Sync
 
-Source: **Master Password V2.6.1 — Shared Extension Identity.zip**. Web/backend giữ ở thư mục gốc; extension Chrome ở `extension/`. Không cần migration mới từ v2.6.0.
+Source: **Master Password V2.6.2 — Master Expiry Badge Sync.zip**. Web/backend giữ ở thư mục gốc; extension Chrome ở `extension/`. Không cần migration mới từ v2.6.1.
 
-## Thay đổi bản này
+## Thay đổi v2.6.2
+
+- Badge OK chỉ xuất hiện sau Get thành công và khi cả master/phiên còn hạn. Hết hiệu lực master sẽ xóa badge, xóa mã tạm, trả UI về Get; không cần mở popup.
+- Thay alarm kiểm tra lặp mỗi 30 giây bằng lịch một lần theo deadline sớm nhất của master/phiên. Thêm timer khi worker đang chạy để cập nhật sát deadline; alarm đánh thức worker khi cần. Khi worker/browser khởi động lại sẽ dọn trạng thái cũ, vẽ lại badge và tạo lại lịch.
+- Logout/đổi URL/hết phiên cũng hủy deadline cũ phù hợp. Deadline cũ không xóa nhầm mã của lần Get mới. Lần Get thành công sau đó hiện OK lại.
+- Chrome có thể trì hoãn alarm khi ngủ/tạm dừng; app dọn khi được đánh thức và luôn chặn Copy mã hết hạn. Đây là hết hiệu lực theo countdown nguồn, không phải theo dõi trực tiếp HRM. Nếu HRM bị reset sớm ngoài thời hạn, chưa có sự kiện/API để biết tức thì; bản này không tự Get/poll HRM.
+- Nâng cả backend và extension lên v2.6.2 (kiểm tra version hiện có yêu cầu đồng bộ). Giữ nguyên ID dùng chung, không đổi CHROME_EXTENSION_IDS, không migration.
+
+## Cấu hình ID chung (giữ từ v2.6.1)
 
 - Thêm public key cố định trong `extension/manifest.json`. Mọi máy cài nguyên bộ extension này bằng Load unpacked có chung ID, không phụ thuộc thư mục máy hay username.
 - Chỉ khai báo **một giá trị** trên Vercel:
@@ -18,7 +26,7 @@ CHROME_EXTENSION_IDS=bacfnnkfleabeilomjoflnikekbbcjkg
 
 ## Boss triển khai một lần
 
-1. Thay source backend bằng bản v2.6.1. Vercel vẫn dùng root có package.json, build `npm run build`, output `dist`, Node 22.x.
+1. Thay source backend bằng bản v2.6.2. Vercel vẫn dùng root có package.json, build `npm run build`, output `dist`, Node 22.x.
 2. Settings → Environment Variables → đặt `CHROME_EXTENSION_IDS` đúng giá trị ở trên (chỉ một ID). Giữ nguyên HRM_URL, HRM_USERNAME, HRM_PASSWORD, DATABASE_URL, ADMIN_USERNAME, ADMIN_PASSWORD và SESSION_SECRET.
 3. Push/deploy bản mới; sau khi sửa biến môi trường phải redeploy đúng Production/Preview. Không cần SQL mới.
 4. Gửi cùng thư mục `extension/` và URL app Vercel cho mọi người. Không gửi các biến môi trường/secret server.
@@ -40,15 +48,18 @@ Trong thư mục gốc: `npm ci` → `npm test` → `npm run build`. `npm run ex
 
 Chrome tối thiểu 120. Source đã kiểm tra tự động và build; chưa nghiệm thu cài bản này trên Chrome desktop kết nối Vercel/HRM của Boss. Chrome đầy đủ bị môi trường chặn khởi động ở bản trước; browser test vẫn được giữ để chạy trên máy phù hợp. Không cam kết tốc độ HRM mới dưới 10 giây. Khi Chrome đóng/reload/process dừng, Get nền có thể bị ngắt và sẽ hiện Thử lại, không chạy xuyên khi trình duyệt tắt.
 
-Phiên được giữ đến thời hạn tuyệt đối do admin đặt. Master chỉ ở storage.session theo hiệu lực gốc, không lưu local/sync/log; Copy kiểm tra phiên server nên khi offline sẽ không copy. Alarm dọn quá hạn tối đa 30 giây, thao tác chặn ngay khi hết deadline. Clipboard hệ điều hành đã copy không tự xóa.
+Phiên được giữ đến thời hạn tuyệt đối do admin đặt. Master chỉ ở storage.session theo hiệu lực gốc, không lưu local/sync/log; Copy kiểm tra phiên server nên khi offline sẽ không copy. Lịch xóa badge theo deadline; Chrome có thể trì hoãn khi ngủ/tạm dừng, thao tác chặn ngay khi hết deadline. Clipboard hệ điều hành đã copy không tự xóa.
 
 ## Nâng cấp / rollback
 
-Không có thay đổi DB. Gỡ v2.6.0 và cài v2.6.1 là bước chuyển ID duy nhất cho người dùng cũ. Nếu rollback backend về v2.6.0, cần dùng extension cùng version và cấu hình ID bản đó; không xóa tài khoản hoặc dữ liệu.
+Từ v2.6.1: thay source/deploy backend v2.6.2, thay file trong thư mục extension đang cài rồi Reload tại chrome://extensions; ID giữ nguyên, không phải gỡ cài lại hoặc thêm biến mới. Sau reload hãy Get lại để kiểm tra badge. Không cần SQL.
+
+
+Không có thay đổi DB. Gỡ v2.6.0 và cài v2.6.2 là bước chuyển ID duy nhất cho người dùng cũ. Nếu rollback backend về v2.6.0, cần dùng extension cùng version và cấu hình ID bản đó; không xóa tài khoản hoặc dữ liệu.
 
 ## Phiên bản kế tiếp đề xuất
 
-**v2.6.2 — Extension Setup & Reliability Polish**: kiểm tra kết nối ngay trong Cài đặt, hướng dẫn lỗi theo bước và cải thiện cài đặt nội bộ theo kết quả nghiệm thu. Chưa triển khai. Khi cần tiếp tục, gửi ZIP bản này.
+**v2.6.3 — Extension Setup & Reliability Polish**: kiểm tra kết nối ngay trong Cài đặt, hướng dẫn lỗi theo bước và cải thiện cài đặt nội bộ theo kết quả nghiệm thu. Chưa triển khai. Khi cần tiếp tục, gửi ZIP bản này.
 
 ---
 

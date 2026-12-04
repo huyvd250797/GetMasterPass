@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Master Password Companion",
-  "version": "2.6.1",
+  "version": "2.6.2",
   "description": "Get và copy master bằng tài khoản được cấp trên Master Password.",
   "minimum_chrome_version": "120",
   "permissions": [

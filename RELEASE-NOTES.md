@@ -1,42 +1,34 @@
-# Master Password V2.6.1 — Shared Extension Identity
+# Master Password V2.6.2 — Master Expiry Badge Sync
 
-## Kết quả
+## Hành vi mới
 
-Mọi người cài nguyên thư mục extension của bản này bằng Chrome Load unpacked dùng chung ID:
+- Get thành công và mã/phiên còn hạn: badge OK.
+- Đến deadline master từ countdown nguồn: tự xóa OK, xóa master tạm, UI trở về Get mà không cần mở popup. Get thành công lần mới hiện lại OK.
+- Dùng Chrome alarm một lần đúng deadline sớm nhất (master/phiên) kết hợp timer khi worker đang hoạt động, thay alarm lặp 30 giây trước đây.
+- Khởi động lại worker/browser: kiểm tra deadline, dọn trạng thái hết hạn, vẽ lại badge để không sót chữ OK cũ và tạo lại alarm.
+- Logout/đổi URL/hết phiên cập nhật/hủy deadline. Callback của deadline cũ không ảnh hưởng lần Get mới. Không thêm request HRM, polling/reset tự động hoặc API mới.
 
-```env
-CHROME_EXTENSION_IDS=bacfnnkfleabeilomjoflnikekbbcjkg
-```
+## Giới hạn cần hiểu
 
-Boss đặt giá trị duy nhất trên Vercel và redeploy source v2.6.1. Sau đó chỉ tạo tài khoản khi thêm người; không sửa allowlist/redeploy cho từng người. Người dùng vẫn cấu hình URL app một lần và đăng nhập tài khoản được cấp.
+App chỉ biết hiệu lực đã đọc từ HRM. Nếu HRM bị reset sớm ngoài countdown, chưa có sự kiện/API theo dõi để xóa OK ngay tại thời điểm đó. Đây là đồng bộ badge theo thời hạn đã biết, không phải xác minh liên tục mã trên HRM.
 
-## Thay đổi
+Chrome có thể trì hoãn alarm khi máy ngủ/tạm dừng/đóng trình duyệt. Alarm không đánh thức thiết bị; khi chạy lại app sẽ kiểm tra/dọn theo deadline. Copy vẫn kiểm tra hiệu lực và phiên trước khi trả mã. Không cam kết xử lý chính xác từng mili giây trong mọi trạng thái Chrome.
 
-- Thêm public manifest.key cố định và extension/identity.json (ID + SHA-256 fingerprint công khai). Không tạo file hoặc đóng gói private key.
-- scripts/extension-identity.mjs cung cấp npm run extension:id và kiểm tra key/ID/fingerprint trước build, giúp tránh thay đổi ID ngoài ý muốn trong lần nâng cấp sau.
-- Bump backend, manifest, core, UI, lockfile lên 2.6.1. Cập nhật mẫu cấu hình, hướng dẫn cài hàng loạt, hướng dẫn chuyển từ bản cũ.
-- Không thay thuật toán auth, adapter, mã hóa token, audit, thời hạn phiên, HRM/cache hoặc database. ID chỉ định danh bộ extension, không thay quyền sử dụng theo tài khoản.
+Tài liệu Chrome alarms: https://developer.chrome.com/docs/extensions/reference/api/alarms .
 
-## Kiểm tra đã chạy
+## Xác minh
 
-| Kiểm tra | Kết quả |
-| --- | --- |
-| npm run extension:id | ID khớp bacfnnkfleabeilomjoflnikekbbcjkg |
-| npm test | 165 kiểm thử đạt, 0 lỗi, 0 bỏ qua |
-| npm run build | Thành công; version đồng bộ; guard key/ID đạt |
-| Identity tests | DER/SPKI hợp lệ, hash/ID khớp bản cam kết; cùng ID ở hai đường dẫn/máy giả lập và khi đổi version; từ chối key thiếu/sai/thay thế |
-| Chrome desktop cài extension và Vercel/HRM thật | Chưa nghiệm thu; bản trước môi trường chặn Chrome đầy đủ tại bước process singleton socket. Bản này không ghi native browser test là đã đạt |
+- npm test: 171 kiểm thử đạt, 0 lỗi, 0 bỏ qua.
+- npm run build: thành công; version backend/extension khớp v2.6.2; public key/ID guard đạt.
+- Các kiểm thử bổ sung: xóa OK/master không mở popup và không gọi HRM; startup dọn OK cũ; logout xóa badge; alarm theo deadline thay vì chu kỳ; deadline phiên sớm hơn; hủy callback cũ và giữ lịch lần Get mới.
+- Kiểm thử mô phỏng Chrome APIs/core và regression DB/UI. Chưa nghiệm thu alarm thực trên Chrome desktop hoặc kết nối Vercel/HRM production; hạn chế Chrome đầy đủ trong môi trường vẫn như bản trước. Node local v24.22.3; source/hosting giữ Node 22.x theo baseline.
 
-Kiểm thử chạy bằng Node v24.22.3 có sẵn, source/hosting giữ yêu cầu Node 22.x như baseline; chưa kiểm tra runtime Node 22 riêng. UI/DB/core regression vẫn chạy đầy đủ. Native browser test npm run test:extension-browser giữ lại cho máy phù hợp, không skip hoặc giả kết quả.
+## Cập nhật từ v2.6.1
 
-Tài liệu Chrome chính thức về manifest.key: https://developer.chrome.com/docs/extensions/reference/manifest/key . Trường key giữ ID của extension khi load trong chế độ phát triển. Bản bàn giao áp dụng cho cài nội bộ Load unpacked, chưa phát hành Store/tự cập nhật.
+Không cần migration mới, không biến môi trường mới. ID vẫn bacfnnkfleabeilomjoflnikekbbcjkg, giữ nguyên CHROME_EXTENSION_IDS. Thay source/deploy backend v2.6.2, cập nhật file extension trong thư mục đang dùng rồi Reload tại chrome://extensions. Không cần gỡ/cài lại. Get lại và chờ countdown về 0 khi popup đóng để nghiệm thu badge.
 
-## Chuyển từ v2.6.0
-
-Người đã cài v2.6.0: đăng xuất nếu có thể, gỡ extension cũ, Load unpacked thư mục extension bản v2.6.1, kiểm tra ID chung rồi nhập URL app và login lại. Vì ID mới, dữ liệu cấu hình/phiên local cũ không tự chuyển. Những lần sau giữ manifest.key + identity.json để giữ ID.
-
-Không có migration mới từ v2.6.0. Không cần tạo DB mới, không xóa user/lịch sử. Chưa push GitHub, chưa deploy Vercel của Boss. Giữ nguyên URL/secret HRM trên server.
+Chưa push/deploy lên GitHub/Vercel của Boss. Không phát hành Store.
 
 ## Tiếp theo đề xuất
 
-v2.6.2 — Extension Setup & Reliability Polish: kiểm tra kết nối ngay ở Cài đặt và cải thiện hướng dẫn lỗi sau nghiệm thu. Chưa triển khai.
+v2.6.3 — Extension Setup & Reliability Polish: kiểm tra kết nối ở Cài đặt, hướng dẫn lỗi theo bước sau nghiệm thu. Chưa xây dựng.

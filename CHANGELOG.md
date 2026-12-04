@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.6.2 — Master Expiry Badge Sync
+
+- Xóa OK/master tạm theo deadline bằng one-shot Chrome alarm và timer khi worker hoạt động; badge kiểm tra hiệu lực thực thay vì chỉ dựa phase ready.
+- Đồng bộ badge và tạo lại alarm khi worker/browser khởi động; bỏ badge cũ khi session storage đã mất. Hủy lịch cũ khi logout/đổi trạng thái, giữ deadline mới khi Get lại.
+- Không đổi ID chung, không migration, không tăng request hoặc tự Get/poll HRM. Không phát hiện reset sớm ngoài countdown nguồn.
+
+
 ## v2.6.1 — Shared Extension Identity
 
 - Cố định public manifest.key cho cài nội bộ bằng Load unpacked. ID chung bacfnnkfleabeilomjoflnikekbbcjkg, chỉ một giá trị CHROME_EXTENSION_IDS cho mọi máy.

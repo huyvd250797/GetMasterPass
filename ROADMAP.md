@@ -7,4 +7,5 @@
 | v2.5.4 | Đã có | HRM_URL | Tách cache/browser theo URL | Không dùng mã website cũ | v2.5.3 |
 | v2.6.0 — Chrome Extension Companion | Đã triển khai source; chờ nghiệm thu Chrome/Vercel/HRM thật | Login, giữ phiên, Get/Copy, countdown, background job, cài đặt | Endpoint extension dùng handler cũ; không migration | Unit/DOM/PGlite + build đạt; trạng thái browser thật ở RELEASE-NOTES.md | v2.5.4; cấu hình ID/URL |
 | v2.6.1 — Shared Extension Identity | Đã triển khai source; chờ nghiệm thu Chrome thật | Một ID chung cho cài nội bộ | Public key cố định; build guard, không migration | Khóa hợp lệ, cùng ID qua đường dẫn, build/test đạt | v2.6.0 |
-| v2.6.2 — Extension Setup & Reliability Polish | Đề xuất, chưa chốt | Kiểm tra kết nối ở Cài đặt, hướng dẫn lỗi | Sau nghiệm thu | Boss chọn triển khai | v2.6.1 |
+| v2.6.2 — Master Expiry Badge Sync | Đã triển khai source; chờ nghiệm thu Chrome thật | Xóa OK theo deadline, đồng bộ khi worker khởi động | Alarm một lần + timer, không gọi HRM thêm | Test expiry/badge/startup/logout/renewal và build đạt | v2.6.1 |
+| v2.6.3 — Extension Setup & Reliability Polish | Đề xuất, chưa chốt | Kiểm tra kết nối ở Cài đặt, hướng dẫn lỗi | Sau nghiệm thu | Boss chọn triển khai | v2.6.2 |

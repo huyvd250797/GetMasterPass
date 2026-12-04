@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createCompanion,normalizeBase,VERSION} from './extension/core.js';
 function fixture({local={},session={},defer=false,failLogin=false,permission=true}={}){
- let time=100000,monotonic=0,logged=false,gets=0,checks=0,finish;const requests=[],intervals=new Map();let timer=0;
+ let time=100000,monotonic=0,logged=false,gets=0,checks=0,finish;const badges=[],notifications=[];const requests=[],intervals=new Map();let timer=0;
  const store=(seed)=>{const data=structuredClone(seed);return {data,setAccessLevel:async()=>{},get:async keys=>Object.fromEntries(keys.filter(k=>k in data).map(k=>[k,structuredClone(data[k])])),set:async values=>Object.assign(data,structuredClone(values)),remove:async k=>{delete data[k];}};};
- const chrome={runtime:{id:'a'.repeat(32)},permissions:{contains:async()=>permission},action:{setBadgeText:async()=>{},setBadgeBackgroundColor:async()=>{}},storage:{local:store(local),session:store(session)}};
+ const chrome={runtime:{id:'a'.repeat(32)},permissions:{contains:async()=>permission},action:{setBadgeText:async value=>badges.push(value.text),setBadgeBackgroundColor:async()=>{}},storage:{local:store(local),session:store(session)}};
  const response=(status,data)=>new Response(JSON.stringify({version:VERSION,...data}),{status,headers:{'Content-Type':'application/json'}});
  const fetch=async(url,options)=>{
   const b=JSON.parse(options.body);requests.push({url,body:b,headers:options.headers,credentials:options.credentials});
@@ -17,8 +17,8 @@ function fixture({local={},session={},defer=false,failLogin=false,permission=tru
    return new Response([JSON.stringify({type:'progress',step:2,version:VERSION}),JSON.stringify({type:'result',status:200,data}), ''].join('\n'),{headers:{'Content-Type':'application/x-ndjson'}});
   }throw new Error('Unexpected');
  };
- const build=()=>createCompanion({chrome,fetch,wall:()=>time,mono:()=>monotonic,schedule:(cb)=>{const id=++timer;intervals.set(id,cb);return id;},cancel:id=>intervals.delete(id)});
- const core=build();return {core,build,chrome,requests,get gets(){return gets;},get checks(){return checks;},intervals,advance(ms){time+=ms;monotonic+=ms;},moveWall(ms){time+=ms;},finish:()=>finish(),revoke:()=>{logged=false;},login:async remember=>{await core.configure('https://test.invalid');return core.login('tester','TEST-PASSWORD-ONLY',remember);}};
+ const build=()=>createCompanion({chrome,fetch,onState:async s=>notifications.push(structuredClone(s)),wall:()=>time,mono:()=>monotonic,schedule:(cb)=>{const id=++timer;intervals.set(id,cb);return id;},cancel:id=>intervals.delete(id)});
+ const core=build();return {core,build,chrome,requests,badges,notifications,get gets(){return gets;},get checks(){return checks;},intervals,advance(ms){time+=ms;monotonic+=ms;},moveWall(ms){time+=ms;},finish:()=>finish(),revoke:()=>{logged=false;},login:async remember=>{await core.configure('https://test.invalid');return core.login('tester','TEST-PASSWORD-ONLY',remember);}};
 }
 test('config is HTTPS only, requires explicit host permission and stores no passwords on failed login',async()=>{
  for(const value of ['http://test.invalid','https://user:pass@test.invalid','https://test.invalid/path','https://test.invalid/?key=x'])assert.throws(()=>normalizeBase(value),/INVALID_URL/);
@@ -61,4 +61,22 @@ test('worker restart restores valid session and ready result, but marks unfinish
 });
 test('moving wall clock backward cannot extend lifetime while the worker is alive',async()=>{
  const h=fixture();await h.login(false);await h.core.startGet();await h.core.wait();h.advance(90000);h.moveWall(-120000);await h.core.expire();assert.equal((await h.core.snapshot()).masterExpiresAt,null);
+});
+
+test('OK badge and cached password disappear on expiry without opening the popup or another HRM fetch',async()=>{
+ const h=fixture();await h.login(true);await h.core.startGet();await h.core.wait();assert.equal(h.badges.at(-1),'OK');
+ assert.equal(h.notifications.at(-1).masterExpiresAt,189000);const requests=h.requests.length;
+ h.advance(89000);await h.core.expire();
+ assert.equal(h.badges.at(-1),'');assert.equal(h.chrome.storage.session.data.companionState.master,undefined);
+ assert.equal(h.notifications.at(-1).masterExpiresAt,null);assert.equal(h.requests.length,requests);
+ await h.core.startGet();await h.core.wait();assert.equal(h.badges.at(-1),'OK');assert.equal(h.gets,2);
+});
+test('worker startup repaints stale OK when master expired or browser session storage was lost',async()=>{
+ const h=fixture();await h.login(true);await h.core.startGet();await h.core.wait();h.advance(90000);
+ await h.build().snapshot();assert.equal(h.badges.at(-1),'');
+ delete h.chrome.storage.session.data.companionState;await h.build().snapshot();assert.equal(h.badges.at(-1),'');
+});
+test('logout clears the ready badge and expires all visible deadlines',async()=>{
+ const h=fixture();await h.login(true);await h.core.startGet();await h.core.wait();await h.core.logout();
+ assert.equal(h.badges.at(-1),'');assert.equal(h.notifications.at(-1).user,null);assert.equal(h.notifications.at(-1).masterExpiresAt,null);
 });
