@@ -1,4 +1,5 @@
 import http from 'node:http';
+import {handleExtensionRequest} from '../lib/extension-api.mjs';
 import {readFile} from 'node:fs/promises';
 import {Readable} from 'node:stream';
 import {handleVersionRequest} from '../lib/version-api.mjs';
@@ -25,7 +26,7 @@ http.createServer(async(req,res)=>{
    res.writeHead(200,{'Content-Type':path==='/'?'text/html; charset=utf-8':path==='/styles.css'?'text/css; charset=utf-8':'text/javascript; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'});
    res.end(path==='/'?html:path==='/master.js'?masterJs:path==='/notifications.js'?notifyJs:path==='/styles.css'?styles:authJs);return;
   }
-  const handlers={'/api/version':handleVersionRequest,'/api/auth':handleAuthRequest,'/api/admin':handleAdminRequest,'/api/history':handleHistoryRequest,'/api/master-password':handleMasterDelivery};
+  const handlers={'/api/extension':handleExtensionRequest,'/api/version':handleVersionRequest,'/api/auth':handleAuthRequest,'/api/admin':handleAdminRequest,'/api/history':handleHistoryRequest,'/api/master-password':handleMasterDelivery};
   if(!handlers[path]){res.writeHead(404);res.end();return;}
   const headers=new Headers();for(const [name,value] of Object.entries(req.headers))if(value!==undefined)headers.set(name,Array.isArray(value)?value.join(','):value);
   const init={method:req.method,headers};if(!['GET','HEAD'].includes(req.method)){init.body=Readable.toWeb(req);init.duplex='half';}

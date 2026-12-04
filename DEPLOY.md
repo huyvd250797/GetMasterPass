@@ -1,3 +1,18 @@
+# Deploy v2.6.0 — Chrome Extension Companion
+
+**Không cần migration mới khi nâng từ v2.5.4.** Đọc README.md → Cài đặt nhanh và extension/README.md.
+
+- Build: `npm run build`; output: `dist`; Root Directory vẫn là thư mục gốc có package.json. Giữ Node 22.x và các biến hiện tại.
+- Thêm biến server `CHROME_EXTENSION_IDS` chứa một/nhiều ID extension Chrome (32 ký tự a–p), ngăn cách bằng dấu phẩy. Lấy ID tại chrome://extensions sau Load unpacked. Không đặt biến này thì route extension bị tắt, web vẫn hoạt động.
+- Redeploy sau khi thêm/sửa biến. Function mới `api/extension.js` maxDuration=60 và include Chromium bin giống route Get cũ; cấu hình đã có trong vercel.json.
+- Không đưa HRM_USERNAME/HRM_PASSWORD/DATABASE_URL/SESSION_SECRET vào extension hoặc biến public.
+- Chỉ thay source + deploy khi đã sẵn sàng. Bản bàn giao chưa push/deploy lên tài khoản của Boss.
+- Để nhiều người cài thủ công: thêm ID từng người vào allowlist và redeploy; cùng source không đảm bảo cùng ID trên các máy/đường dẫn. Bản đầu chưa phát hành Chrome Web Store.
+
+Các hướng dẫn phiên bản cũ bên dưới là lịch sử:
+
+---
+
 # Cập nhật v2.5.4 — HRM_URL
 
 1. Thay source và deploy bản mới lên project Vercel hiện tại.

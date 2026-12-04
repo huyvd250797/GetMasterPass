@@ -16,6 +16,10 @@
     },
     "api/history.js": {
       "maxDuration": 30
+    },
+    "api/extension.js": {
+      "maxDuration": 60,
+      "includeFiles": "node_modules/@sparticuz/chromium/bin/**"
     }
   },
   "headers": [

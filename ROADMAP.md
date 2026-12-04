@@ -1,8 +1,9 @@
-# Roadmap
+# Master Password — Roadmap
 
-| Phiên bản | Mục tiêu | Chức năng chính | Kỹ thuật/dữ liệu | Điều kiện hoàn thành | Phụ thuộc |
+| Phiên bản | Mục tiêu / trạng thái | Chức năng | Kỹ thuật / dữ liệu | Tiêu chí | Phụ thuộc |
 | --- | --- | --- | --- | --- | --- |
-| v2.5.2 | Đã có trong source đầu vào | Hiện/ẩn, Copy lại, Thử lại, tìm tài khoản | UI hiện tại | Giữ các luồng cũ | DB v2.5.0 |
-| v2.5.3 | Hoàn thành: nhớ đăng nhập | Tùy chọn nhớ, tự điền, xóa bản lưu | localStorage sau đăng nhập thành công | Đăng nhập sai không lưu; không gia hạn phiên | v2.5.2 |
-| v2.5.4 | Hoàn thành: cấu hình HRM | HRM_URL trên server | Tách cache/browser theo URL | Không dùng mã website cũ | v2.5.3 |
-| v2.5.5 | Đề xuất, chưa chốt | Nút quên thông tin đã lưu riêng | Chỉ UI | Boss chọn trước khi triển khai | v2.5.4 |
+| v2.5.2 | Đã có | Hiện/ẩn, Copy lại, Thử lại, tìm user | UI web | Giữ luồng cũ | DB v2.5.0 |
+| v2.5.3 | Đã có | Nhớ đăng nhập web | localStorage sau login thành công | Sai mật khẩu không lưu | v2.5.2 |
+| v2.5.4 | Đã có | HRM_URL | Tách cache/browser theo URL | Không dùng mã website cũ | v2.5.3 |
+| v2.6.0 — Chrome Extension Companion | Đã triển khai source; chờ nghiệm thu Chrome/Vercel/HRM thật | Login, giữ phiên, Get/Copy, countdown, background job, cài đặt | Endpoint extension dùng handler cũ; không migration | Unit/DOM/PGlite + build đạt; trạng thái browser thật ở RELEASE-NOTES.md | v2.5.4; cấu hình ID/URL |
+| v2.6.1 — Extension Setup & Reliability Polish | Đề xuất, chưa chốt | Kiểm tra kết nối ở Cài đặt, hướng dẫn lỗi, phân phối nhiều máy | Dựa trên nghiệm thu bản đầu | Boss chọn triển khai | v2.6.0 |
