@@ -9,7 +9,7 @@ chrome.runtime.onMessage.addListener((message,sender,respond)=>{
   switch(message?.action){
    case 'state':return companion.snapshot();
    case 'refresh':return companion.refresh();
-   case 'login':return companion.login(message.username,message.password,message.remember);
+   case 'login':return companion.login(message.username,message.password);
    case 'logout':return companion.logout();
    case 'configure':return companion.configure(message.base);
    case 'get':return companion.startGet();

@@ -1,16 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createCompanion,normalizeBase,VERSION} from './extension/core.js';
-function fixture({local={},session={},defer=false,failLogin=false,permission=true}={}){
- let time=100000,monotonic=0,logged=false,gets=0,checks=0,finish;const badges=[],notifications=[];const requests=[],intervals=new Map();let timer=0;
+function fixture({local={},session={},defer=false,failLogin=false,permission=true,sessionMs=3600000,role="user"}={}){
+ let time=100000,monotonic=0,logged=false,gets=0,checks=0,finish,serverExpiresAt=0;const badges=[],notifications=[];const requests=[],intervals=new Map();let timer=0;
  const store=(seed)=>{const data=structuredClone(seed);return {data,setAccessLevel:async()=>{},get:async keys=>Object.fromEntries(keys.filter(k=>k in data).map(k=>[k,structuredClone(data[k])])),set:async values=>Object.assign(data,structuredClone(values)),remove:async k=>{delete data[k];}};};
  const chrome={runtime:{id:'a'.repeat(32)},permissions:{contains:async()=>permission},action:{setBadgeText:async value=>badges.push(value.text),setBadgeBackgroundColor:async()=>{}},storage:{local:store(local),session:store(session)}};
  const response=(status,data)=>new Response(JSON.stringify({version:VERSION,...data}),{status,headers:{'Content-Type':'application/json'}});
  const fetch=async(url,options)=>{
   const b=JSON.parse(options.body);requests.push({url,body:b,headers:options.headers,credentials:options.credentials});
-  if(b.action==='login'){if(failLogin)return response(401,{error:'INVALID_CREDENTIALS'});logged=true;return response(200,{extensionToken:'ext1.TEST-ONLY',sessionRemainingMs:3600000,user:{username:'tester',fullName:'TEST USER',role:'user'}});}
+  if(b.action==='login'){if(failLogin)return response(401,{error:'INVALID_CREDENTIALS'});logged=true;serverExpiresAt=time+sessionMs;return response(200,{extensionToken:'ext1.TEST-ONLY',sessionRemainingMs:sessionMs,user:{username:'tester',fullName:'TEST USER',role}});}
   if(b.action==='logout'){logged=false;return response(200,{ok:true});}
-  if(b.action==='session'){checks++;return logged?response(200,{sessionRemainingMs:3600000,user:{username:'tester',fullName:'TEST USER',role:'user'}}):response(401,{error:'UNAUTHENTICATED'});}
+  if(b.action==='session'){checks++;return logged&&time<serverExpiresAt?response(200,{sessionRemainingMs:serverExpiresAt-time,user:{username:'tester',fullName:'TEST USER',role}}):response(401,{error:'UNAUTHENTICATED'});}
   if(b.action==='get'){
    gets++;const data={password:'TEST-ONLY-MASTER',remainingMs:90000,requestId:'TEST-REQUEST',version:VERSION};
    if(defer)return new Promise(resolve=>{finish=()=>resolve(response(200,data));});
@@ -25,10 +25,11 @@ test('config is HTTPS only, requires explicit host permission and stores no pass
  const denied=fixture({permission:false});await assert.rejects(denied.core.configure('https://test.invalid'),/PERMISSION_REQUIRED/);
  const h=fixture({failLogin:true});await assert.rejects(h.login(true),/INVALID_CREDENTIALS/);assert.equal(h.chrome.storage.local.data.companionAuth,undefined);assert.equal(h.chrome.storage.session.data.companionAuth,undefined);
 });
-test('remember option persists only session token; ordinary mode and master remain in browser-session storage',async()=>{
- const h=fixture();await h.login(false);assert.equal(h.chrome.storage.local.data.companionAuth,undefined);assert.match(h.chrome.storage.session.data.companionAuth.token,/^ext1/);
+test('login always persists only the session token; master and passwords never go into persistent storage',async()=>{
+ const h=fixture();await h.login(false);assert.match(h.chrome.storage.local.data.companionAuth.token,/^ext1/);assert.match(h.chrome.storage.session.data.companionAuth.token,/^ext1/);
  await h.core.startGet();await h.core.wait();const state=await h.core.snapshot();assert.equal(state.phase,'ready');assert.equal(state.masterExpiresAt,189000);
- assert.doesNotMatch(JSON.stringify(state)+JSON.stringify(h.chrome.storage.local.data),/TEST-ONLY-MASTER|TEST-PASSWORD-ONLY|ext1/);
+ assert.doesNotMatch(JSON.stringify(state),/TEST-ONLY-MASTER|TEST-PASSWORD-ONLY|ext1/);
+ assert.doesNotMatch(JSON.stringify(h.chrome.storage.local.data),/TEST-ONLY-MASTER|TEST-PASSWORD-ONLY/);
  assert.equal(h.chrome.storage.session.data.companionState.master.password,'TEST-ONLY-MASTER');
  await h.core.logout();await h.login(true);assert.match(h.chrome.storage.local.data.companionAuth.token,/^ext1/);assert.doesNotMatch(JSON.stringify(h.chrome.storage.local.data),/TEST-PASSWORD/);
  assert.ok(h.requests.every(r=>r.credentials==='omit'));assert.equal(h.intervals.size,0);
@@ -79,4 +80,45 @@ test('worker startup repaints stale OK when master expired or browser session st
 test('logout clears the ready badge and expires all visible deadlines',async()=>{
  const h=fixture();await h.login(true);await h.core.startGet();await h.core.wait();await h.core.logout();
  assert.equal(h.badges.at(-1),'');assert.equal(h.notifications.at(-1).user,null);assert.equal(h.notifications.at(-1).masterExpiresAt,null);
+});
+
+test('user and admin sessions survive next-day Chrome restart until the exact configured deadline',async()=>{
+ for(const role of ['user','admin']){
+  const h=fixture({sessionMs:72*3600000,role});await h.login();const deadline=h.chrome.storage.local.data.companionAuth.expiresAt;
+  await h.core.startGet();await h.core.wait();
+  for(const key of Object.keys(h.chrome.storage.session.data))delete h.chrome.storage.session.data[key];
+  h.advance(24*3600000);const resumed=h.build();const state=await resumed.snapshot();
+  assert.equal(state.user.role,role);assert.equal(state.sessionExpiresAt,deadline);assert.equal(state.masterExpiresAt,null);
+  await resumed.refresh();assert.equal((await resumed.snapshot()).sessionExpiresAt,deadline);
+  assert.equal(h.requests.filter(r=>r.body.action==='login').length,1);
+  h.advance(48*3600000);assert.equal((await resumed.snapshot()).user,null);assert.equal(h.chrome.storage.local.data.companionAuth,undefined);
+ }
+});
+test('upgrade promotes a valid legacy non-remembered session without a new login or deadline extension',async()=>{
+ const base='https://test.invalid';const legacy={token:'ext1.LEGACY-TEST',base,user:{username:'tester',role:'user'},expiresAt:100000+72*3600000,remember:false};
+ const h=fixture({local:{companionConfig:{base}},session:{companionAuth:legacy}});
+ assert.equal((await h.core.snapshot()).user.username,'tester');assert.equal(h.chrome.storage.local.data.companionAuth.expiresAt,legacy.expiresAt);
+ assert.equal(h.chrome.storage.local.data.companionAuth.token,legacy.token);assert.equal(h.chrome.storage.local.data.companionAuth.remember,undefined);assert.equal(h.requests.length,0);
+});
+test('restarted extension still removes a revoked persisted session on server refresh',async()=>{
+ const h=fixture({sessionMs:72*3600000});await h.login();for(const key of Object.keys(h.chrome.storage.session.data))delete h.chrome.storage.session.data[key];
+ h.advance(24*3600000);h.revoke();const resumed=h.build();await assert.rejects(resumed.refresh(),/UNAUTHENTICATED/);
+ assert.equal((await resumed.snapshot()).user,null);assert.equal(h.chrome.storage.local.data.companionAuth,undefined);
+});
+
+test('logout wins over a delayed refresh storage write and cannot resurrect the persisted token',async()=>{
+ const h=fixture({sessionMs:72*3600000});await h.login();
+ const set=h.chrome.storage.session.set;let release,entered;
+ const waiting=new Promise(resolve=>entered=resolve);
+ h.chrome.storage.session.set=async value=>{if(value.companionAuth){entered();await new Promise(resolve=>release=resolve);}return set(value);};
+ const refreshing=h.core.refresh();await waiting;
+ const logout=h.core.logout();await new Promise(resolve=>setImmediate(resolve));release();
+ await Promise.all([refreshing,logout]);assert.equal((await h.core.snapshot()).user,null);
+ assert.equal(h.chrome.storage.local.data.companionAuth,undefined);assert.equal(h.chrome.storage.session.data.companionAuth,undefined);
+});
+
+test('first Copy after worker restart initializes the saved session before checking identity',async()=>{
+ const h=fixture({sessionMs:72*3600000});await h.login();await h.core.startGet();await h.core.wait();
+ const restored=h.build();assert.equal((await restored.copy()).password,'TEST-ONLY-MASTER');
+ assert.equal(h.requests.filter(r=>r.body.action==='login').length,1);
 });

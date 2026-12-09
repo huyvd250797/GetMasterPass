@@ -42,7 +42,7 @@ try{
  const errors=[];options.on('pageerror',e=>errors.push(e.message));
  await options.type('#base',base);await options.click('#save');await options.waitForFunction(()=>document.getElementById('notice').textContent.includes('Đã lưu kết nối'));
  let page=await browser.newPage();page.on('pageerror',e=>errors.push(e.message));await page.goto('chrome-extension://'+id+'/popup.html');await page.setViewport({width:376,height:700});
- await page.waitForSelector('#login:not([hidden])');await page.type('#username','admin');await page.type('#password',env.ADMIN_PASSWORD);await page.click('#remember');await page.click('#login-submit');await page.waitForSelector('#workspace:not([hidden])');
+ await page.waitForSelector('#login:not([hidden])');await page.type('#username','admin');await page.type('#password',env.ADMIN_PASSWORD);await page.click('#login-submit');await page.waitForSelector('#workspace:not([hidden])');
  const output=process.env.EXTENSION_SCREENSHOT_DIR;if(output)await mkdir(output,{recursive:true});
  if(output)await page.screenshot({path:join(output,'extension-idle.png'),fullPage:true});
  await page.click('#get');await page.waitForSelector('#fetch-panel:not([hidden])');

@@ -18,7 +18,7 @@ async function setup(){
 }
 test('extension popup logs in, masks/clears password, Get auto-copies once and Copy again does not Get',async()=>{
  const h=await setup();try{
-  assert.equal(h.$('login').hidden,false);h.$('username').value='tester';h.$('password').value='TEST-PASSWORD';h.$('password-toggle').click();assert.equal(h.$('password').type,'text');
+  assert.equal(h.$('login').hidden,false);assert.equal(h.$('remember'),null);h.$('username').value='tester';h.$('password').value='TEST-PASSWORD';h.$('password-toggle').click();assert.equal(h.$('password').type,'text');
   h.$('login-form').dispatchEvent(new h.w.Event('submit',{cancelable:true}));await flush();assert.equal(h.$('password').value,'');assert.equal(h.$('password').type,'password');assert.equal(h.$('workspace').hidden,false);
   h.$('get').click();await flush();assert.equal(h.$('fetch-panel').hidden,false);assert.equal(h.$('get').disabled,true);
   await h.ready();assert.deepEqual(h.copies,['TEST-ONLY-MASTER']);assert.match(h.$('duration').textContent,/27 giây/);assert.equal(h.$('ready-panel').hidden,false);

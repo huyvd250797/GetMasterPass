@@ -194,7 +194,7 @@
   const session=window.MasterSession;
   const d=await api('/api/admin',{action:'set_session_hours',hours:Number(raw)});if(window.MasterSession!==session)return;
   $('user-session-hours').value=String(d.settings.userSessionHours);
-  show('session-settings-status',`Đã lưu thời hạn phiên user: ${d.settings.userSessionHours} giờ. Áp dụng từ lần đăng nhập tiếp theo.`,'success');
+  show('session-settings-status',`Đã lưu thời hạn phiên đăng nhập: ${d.settings.userSessionHours} giờ. Áp dụng từ lần đăng nhập tiếp theo.`,'success');
  },'session-settings-status');});
  $('create-form').addEventListener('submit',e=>{e.preventDefault();busy($('create-submit'),async()=>{
   try{await api('/api/admin',{action:'create',fullName:$('create-name').value,username:$('create-username').value,password:$('create-password').value});

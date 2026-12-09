@@ -52,7 +52,7 @@ $('settings').addEventListener('click',()=>chrome.runtime.openOptionsPage());$('
 $('password-toggle').addEventListener('click',()=>{const visible=$('password').type==='password';$('password').type=visible?'text':'password';$('password-toggle').textContent=visible?'Ẩn':'Hiện';$('password-toggle').setAttribute('aria-label',visible?'Ẩn mật khẩu':'Hiện mật khẩu');$('password-toggle').setAttribute('aria-pressed',String(visible));});
 $('login-form').addEventListener('submit',async e=>{
  e.preventDefault();if(busy)return;busy=true;$('login-submit').disabled=true;notice('Đang đăng nhập…');
- try{render(await send('login',{username:$('username').value,password:$('password').value,remember:$('remember').checked}));notice('Đăng nhập thành công.','success');}
+ try{render(await send('login',{username:$('username').value,password:$('password').value}));notice('Đăng nhập thành công.','success');}
  catch(e){error(e);}finally{$('password').value='';hidePassword();busy=false;$('login-submit').disabled=false;if(state)render(state);}
 });
 $('get').addEventListener('click',async()=>{

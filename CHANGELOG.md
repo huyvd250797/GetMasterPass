@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.6.3 — Server Session Persistence
+
+- Extension mặc định lưu token sau login thành công đến expiry server, không mất khi đóng Chrome, bỏ checkbox giữ phiên. Không lưu password; master vẫn session-only.
+- Nâng phiên legacy còn hợp lệ sang lưu bền vững mà không tăng deadline. Kiểm tra expiry/thu hồi khi chạy lại; logout xóa hai vùng lưu trữ và ngăn refresh chậm phục hồi token.
+- Admin và user dùng cấu hình thời hạn phiên chung, bỏ admin cố định 8 giờ. Đổi nhãn cấu hình cho rõ; giữ đơn vị giờ 1–168 và mặc định 8, áp dụng login mới. Không migration, không đổi ID/env/HRM.
+
+
 ## v2.6.2 — Master Expiry Badge Sync
 
 - Xóa OK/master tạm theo deadline bằng one-shot Chrome alarm và timer khi worker hoạt động; badge kiểm tra hiệu lực thực thay vì chỉ dựa phase ready.

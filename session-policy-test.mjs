@@ -53,16 +53,18 @@ test('PostgreSQL session policy: durable admin setting, absolute expiry, cookies
    assert.equal(Number(row.lifetime_seconds),3600);assert.ok(user.maxAge>=3590&&user.maxAge<=3600);
    assert.ok(user.data.sessionRemainingMs>3590000&&user.data.sessionRemainingMs<=3600000);
    assert.equal(new Date(user.data.sessionExpiresAt).getTime(),new Date(row.expires_at).getTime());
+   const shortAdmin=await login('admin',testEnv.ADMIN_PASSWORD);assert.equal(Number((await getSession(shortAdmin)).lifetime_seconds),3600);
+   assert.ok(shortAdmin.maxAge>=3590&&shortAdmin.maxAge<=3600);
    const auth=await handleAuthRequest(req('/api/auth',user),options);assert.equal(auth.status,200);
    const d=await auth.json();assert.ok(d.sessionRemainingMs>0&&d.sessionRemainingMs<=3600000);
    const audit=(await db.query("SELECT error_code FROM mp_audit WHERE action='SESSION_POLICY_UPDATE'")).rows;
    assert.deepEqual(audit,[{error_code:'USER_SESSION_HOURS_1'}]);
   });
-  await t.test('168-hour users have matching DB/cookie lifetime while admin remains eight hours',async()=>{
+  await t.test('168-hour policy applies to both user and admin with matching DB/cookie lifetime',async()=>{
    assert.equal((await save(168)).status,200);
    const long=await login('sessionuser','1234');assert.equal(Number((await getSession(long)).lifetime_seconds),604800);assert.ok(long.maxAge>=604790&&long.maxAge<=604800);
-   const again=await login('admin',testEnv.ADMIN_PASSWORD);assert.equal(Number((await getSession(again)).lifetime_seconds),28800);
-   assert.ok(again.maxAge>=28790&&again.maxAge<=28800);
+   const again=await login('admin',testEnv.ADMIN_PASSWORD);assert.equal(Number((await getSession(again)).lifetime_seconds),604800);
+   assert.ok(again.maxAge>=604790&&again.maxAge<=604800);
   });
   await t.test('migration/schema can be rerun without resetting settings or deleting users/history',async()=>{
    const migration=await readFile(new URL('./database/migrate-v2.5.0.sql',import.meta.url),'utf8');

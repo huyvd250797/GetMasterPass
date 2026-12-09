@@ -1,79 +1,46 @@
-# Master Password V2.6.2 — Master Expiry Badge Sync
+# Master Password V2.6.3 — Server Session Persistence
 
-**ID chung: `bacfnnkfleabeilomjoflnikekbbcjkg`**. Mọi người cài cùng bộ này có chung ID. Vẫn cần tài khoản app riêng được admin cấp.
+## Đăng nhập theo cấu hình quản trị
 
-## Badge OK
+Đăng nhập thành công → extension tự giữ token đến đúng thời hạn server. Không còn ô giữ phiên và không lưu password. Đóng Chrome/mở hôm sau không mất phiên khi chưa hết hạn.
 
-Get thành công → hiện OK. Đến lúc master hết hiệu lực theo countdown nguồn → xóa OK và mã tạm mà không cần mở popup. Lần Get thành công tiếp theo hiện lại OK. Không tự Get hoặc reset mã trên HRM.
+Trên web admin → Tài khoản → Thời hạn phiên đăng nhập: 1–168 giờ, mặc định 8. Áp dụng cho admin và user, web/extension. Ví dụ 72 giờ = 3 ngày. Mở popup/Get/Copy không gia hạn.
 
-HRM reset sớm ngoài countdown không được phát hiện tức thì vì chưa có kênh sự kiện từ HRM. Khi Chrome/máy ngủ hoặc bị dừng, alarm có thể trễ; khi chạy lại sẽ kiểm tra lại deadline. Không cho Copy mã đã hết hạn.
+Thiết lập có hiệu lực từ lần đăng nhập tiếp theo; phiên đang có giữ nguyên hạn. Sau deploy/Reload, nên đăng xuất/đăng nhập lại một lần để lấy thời hạn mới. Nếu giữ phiên legacy đang còn trên Chrome, bản mới tự lưu lại token nhưng không đổi deadline của nó. Phiên cũ đã mất do đóng Chrome thì phải login lại.
 
-Từ v2.6.1: deploy backend mới, thay source extension tại thư mục đang dùng rồi Reload, giữ cùng ID. Không cần gỡ/cài lại hoặc thay CHROME_EXTENSION_IDS. Sau reload có thể cần đăng nhập/Get lại theo phiên hiện tại.
+## Cập nhật từ v2.6.2
 
-## Quản trị cấu hình một lần
+1. Deploy backend v2.6.3; không cần SQL/biến mới.
+2. Chép đè source trong extension/ vào thư mục Chrome đang Load unpacked, mở chrome://extensions → Reload. ID không đổi; không cần gỡ/cài lại.
+3. Cấu hình số giờ trên web admin nếu cần; logout/login extension một lần.
+4. Đóng Chrome, mở hôm sau: giữ đăng nhập đến hạn đã cấp. Logout/hết hạn/khóa hoặc reset tài khoản vẫn phải đăng nhập lại.
 
-Trên đúng Vercel project/môi trường → Settings → Environment Variables:
+## Cài mới
 
-```env
-CHROME_EXTENSION_IDS=bacfnnkfleabeilomjoflnikekbbcjkg
-```
+Chrome từ 120 → chrome://extensions → Developer mode → Load unpacked → extension/ có manifest.json. Giữ thư mục đó trên máy. Ghim icon → Cài đặt → URL HTTPS gốc của app Vercel (không phải HRM /HeThong) → Lưu và cấp quyền host.
 
-Deploy source backend v2.6.2; redeploy sau thay biến. Chỉ dùng một giá trị trên, không thêm theo máy. Tạo thêm tài khoản trên web không cần sửa ID/redeploy. Backend Get/auth/audit và chính sách phiên vẫn dùng chung như trước. Không có migration mới.
+ID chung: bacfnnkfleabeilomjoflnikekbbcjkg. Vercel CHROME_EXTENSION_IDS chỉ cấu hình một lần. Máy đã dùng v2.6.0 cần gỡ/cài lại một lần do đổi ID ở bản 2.6.1. Không sửa manifest.key hoặc identity.json.
 
-## Người dùng cài đặt
+## Phiên và master
 
-1. Giải nén. Nếu đã cài extension v2.6.0: đăng xuất nếu có thể, vào chrome://extensions → Remove bản cũ. Bản mới có ID chung khác nên cần cài lại một lần và login lại.
-2. Chrome từ 120: chrome://extensions → Developer mode → Load unpacked → chọn thư mục extension có manifest.json của bản v2.6.2.
-3. ID phải khớp giá trị chung ở trên. Ghim icon; mở Cài đặt → URL HTTPS gốc của app Master Password Vercel, ví dụ https://ten-app.vercel.app → Lưu/cho phép host.
-4. Đăng nhập bằng username/password được admin cấp → Get & Copy. Không nhập URL HRM vào phần cấu hình app.
-5. Nếu đóng popup khi đang Get, mở lại xem cùng job; khi icon OK, mở và bấm Copy lại. Chưa có cơ chế tự chạy khi Chrome tắt.
+Token được lưu sau thành công trong chrome.storage.local, chỉ ở các context tin cậy của extension; không lưu password. Khi Chrome mở lại, kiểm tra deadline local và xác thực server khi mở popup/Copy. Nếu bị thu hồi, xóa token. Khi mạng lỗi không copy để bỏ qua kiểm tra quyền.
 
-## Giữ ID trong các bản sau
+Master chỉ ở storage.session, mất khi đóng Chrome/hết hạn/logout; đây là dữ liệu khác với token đăng nhập. Badge OK biến mất theo deadline nguồn như bản trước. Reset HRM sớm ngoài countdown chưa được phát hiện tức thì. Máy ngủ/tạm dừng có thể làm alarm trễ, nhưng Copy vẫn chặn theo deadline.
 
-manifest.json có trường key là PUBLIC KEY, không phải secret. Không sửa hoặc tạo lại key khi nâng version. identity.json ghi ID/fingerprint; npm run extension:id và npm run build kiểm tra khớp khóa. Cùng public key cho cùng ID dù nằm trong thư mục khác. Khi chuyển thư mục cần Load unpacked lại đúng đường dẫn.
+Đổi URL app/logout xóa token local và master; logout có mạng sẽ thu hồi phiên server. Nếu offline, thông báo rõ chưa thu hồi server, phiên đó tự hết hạn. Xóa dữ liệu hoặc gỡ extension cũng mất phiên local. Clipboard đã copy không tự bị xóa.
 
-Các bản sau cùng ID chỉ thay source rồi Reload (backend và extension cùng version); không cần thêm ID trên Vercel. Máy mới vẫn nhập URL app và login bằng tài khoản riêng. Bản này cài thủ công, chưa phát hành Chrome Web Store/tự cập nhật. Không đóng gói private key; việc phát hành Store sau này là một bước triển khai riêng.
+## Thao tác
 
-## Giữ phiên và dữ liệu
+Get & Copy → progress và giây thực → mã/countdown; Copy lại chỉ khi còn hạn và phiên được server xác thực. Đóng popup khi Get chưa xong không tạo Get mới; nếu Chrome/worker bị dừng thì có thể báo Gián đoạn, chủ động Thử lại. Không tự Get nền định kỳ. Admin có nút mở web quản trị.
 
-- Không chọn giữ phiên: token chỉ ở chrome.storage.session, mất khi đóng Chrome; popup đóng không mất phiên.
-- Chọn giữ phiên: token mã hóa do server cấp nằm chrome.storage.local, đến deadline thực; không tự kéo dài. Không lưu password app/HRM.
-- Master chỉ giữ trong storage.session theo thời gian nguồn; mất khi đóng Chrome, logout hoặc hết hạn. Badge OK và mã tạm được xóa theo lịch deadline; Chrome có thể trì hoãn alarm khi ngủ/tạm dừng, từng thao tác vẫn chặn ngay theo deadline.
-- Core chỉ trả mã cho popup khi có yêu cầu Copy và đã xác thực phiên với server. State dùng để dựng UI không chứa token/password. Khi offline không cho Copy để tránh bỏ qua thu hồi quyền.
-- Clipboard đã copy không tự xóa; nếu Chrome chặn ghi, giao diện cung cấp ô Copy thủ công khi còn hiệu lực.
-- Đổi URL app sẽ xóa phiên và master cũ. Phải đăng nhập lại. Đây là URL app, HRM_URL được admin đổi trên server.
+## Quyền / lỗi
 
-## Quyền Chrome
+storage: cấu hình/phiên/trạng thái; alarms: dọn quá hạn; clipboardWrite: copy. Optional host chỉ xin đúng URL HTTPS đã chọn. Không content scripts/đọc trang/tab/cookies/clipboardRead. Không nhập secret HRM/DB trong extension.
 
-storage: giữ cấu hình/phiên/trạng thái. alarms: dọn dữ liệu hết hạn. clipboardWrite: copy khi người dùng yêu cầu. optional_host_permissions: chỉ xin đúng host HTTPS đã chọn khi Lưu. Không content scripts, không đọc trang web, không quyền cookies/tabs/clipboardRead, không lấy nội dung clipboard hiện tại. Nút mở web dùng chrome.tabs.create, không đọc danh sách tab.
+- Lệch version: deploy backend + Reload cùng v2.6.3.
+- Extension chưa cho phép: kiểm tra ID ở trên, biến Vercel và redeploy đúng môi trường.
+- Chưa cấp host: Cài đặt → Lưu lại/cho phép.
+- Phải login sau một ngày: kiểm tra hạn đã cấp và cấu hình giờ; 8 giờ vẫn hết trong ngày, 72 giờ mới là 3 ngày. Login lại sau thay cấu hình. Admin không còn cố định 8 giờ cho phiên mới.
+- HRM lỗi/timeout: kiểm tra HRM_URL và tài khoản nguồn trên server; app vẫn dùng luồng đọc HRM hiện có.
 
-## Các trạng thái đặc biệt
-
-- Đóng popup không tạo Get mới, không tự retry. Một Get tối đa chờ 65 giây ở client, backend 60 giây. Đồng hồ giây độc lập thanh % ước tính.
-- Worker giữ hoạt động chỉ trong lúc Get bằng thao tác storage mỗi 10 giây, dừng ngay khi xong. Chrome đóng, extension reload hoặc process dừng vẫn có thể ngắt job; lần mở sau báo Gián đoạn và cho Thử lại. Không cam kết chạy xuyên lúc Chrome bị tắt.
-- Phiên hết hạn/khóa/reset/logout trong lúc Get: server kiểm tra trước khi trả, extension bỏ kết quả muộn sau khi phiên local bị xóa.
-- Có thể có lượt Get đã hoàn tất trên server nhưng Chrome bị ngắt trước khi nhận; lịch sử phản ánh xử lý server. Lần thử lại vẫn qua rate limit hiện tại.
-
-## Xử lý lỗi
-
-| Thông báo | Cách xử lý |
-| --- | --- |
-| Extension chưa được cho phép | So ID thực với CHROME_EXTENSION_IDS, chọn đúng project/môi trường rồi redeploy |
-| Khác phiên bản | Deploy backend và Reload extension cùng v2.6.2 |
-| Chưa cấp quyền kết nối | Mở Cài đặt và Lưu lại, cho phép host; kiểm tra Site access trong chi tiết extension |
-| Không kết nối được app | URL phải HTTPS gốc của app; kiểm tra mạng, deployment/Access Protection. Không dùng URL HRM hoặc link Preview có đăng nhập Vercel chặn API |
-| Server trả kết quả chưa hợp lệ | Kiểm tra URL app và log deploy; mở Chi tiết lỗi Get, không gửi password/master vào log |
-| Phiên hết hạn/bị thu hồi | Đăng nhập lại. Nhờ admin kiểm tra trạng thái tài khoản nếu vẫn lỗi |
-| HRM thay giao diện hoặc timeout | Dùng web thử, kiểm tra HRM_URL và tài khoản HRM trên Vercel; extension không thay bộ đọc HRM |
-| Logout khi mất mạng | Phiên extension đã bị xóa, phiên server chưa chắc đã thu hồi và tự hết hạn theo chính sách |
-
-## Nghiệm thu trên máy Boss
-
-- Login đúng/sai; chỉ giữ phiên sau thành công; đóng mở popup và đóng mở Chrome.
-- Get & Copy, Copy lại không tăng thêm lượt Get; countdown và thời gian nguyên giây.
-- Đóng popup khi Get đang chạy → mở lại thấy cùng request; copy khi sẵn sàng.
-- Admin khóa/reset hoặc hết session trong lúc Get: không nhận/copy mã.
-- Logout khi đang Get, đợi kết quả server: không hiện lại master.
-- Đổi URL app, thiếu ID, version cũ, mạng lỗi, worker bị dừng/reload.
-
-Backend test tự động dùng dữ liệu giả, không truy cập HRM của Boss. README gốc có lệnh chạy; RELEASE-NOTES.md ghi rõ phần đã kiểm tra và phần chưa xác minh trên Chrome thực tế.
+Xem RELEASE-NOTES.md cho test và giới hạn. Source chưa push/deploy hoặc phát hành Store.

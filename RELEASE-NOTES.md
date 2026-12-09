@@ -1,34 +1,41 @@
-# Master Password V2.6.2 — Master Expiry Badge Sync
+# Master Password V2.6.3 — Server Session Persistence
 
-## Hành vi mới
+## Phạm vi đã xử lý
 
-- Get thành công và mã/phiên còn hạn: badge OK.
-- Đến deadline master từ countdown nguồn: tự xóa OK, xóa master tạm, UI trở về Get mà không cần mở popup. Get thành công lần mới hiện lại OK.
-- Dùng Chrome alarm một lần đúng deadline sớm nhất (master/phiên) kết hợp timer khi worker đang hoạt động, thay alarm lặp 30 giây trước đây.
-- Khởi động lại worker/browser: kiểm tra deadline, dọn trạng thái hết hạn, vẽ lại badge để không sót chữ OK cũ và tạo lại alarm.
-- Logout/đổi URL/hết phiên cập nhật/hủy deadline. Callback của deadline cũ không ảnh hưởng lần Get mới. Không thêm request HRM, polling/reset tự động hoặc API mới.
+- Extension lưu token ngay sau đăng nhập thành công đến thời hạn server cấp. Không còn checkbox giữ phiên; đóng/mở Chrome không làm mất token khi còn hạn. Không lưu mật khẩu.
+- Admin và user dùng cùng thời hạn cấu hình tại Tài khoản → Thời hạn phiên đăng nhập. Phạm vi hiện tại 1–168 giờ, mặc định 8 giờ; không tự đổi giá trị DB. Bỏ nhánh admin luôn 8 giờ khi cấp phiên mới.
+- Dùng deadline tuyệt đối từ lần đăng nhập, không tăng khi refresh/Get/Copy. Phiên đã cấp giữ deadline cũ khi thay cấu hình; đăng nhập lại một lần sau cập nhật để nhận hạn mới, nhất là admin đang có phiên 8 giờ từ bản cũ.
+- Phiên legacy còn trong storage.session được lưu lại tự động đến deadline cũ, không kéo dài. Token cũ đã mất vì Chrome đóng thì cần login lại; không thể khôi phục thông tin không được lưu.
+- Kiểm tra thu hồi/khóa/reset/hết hạn theo server vẫn áp dụng. Logout xóa token ở local/session; ghi token tuần tự để refresh chậm không khôi phục phiên đã logout.
+- Khởi tạo phiên trước khi Copy ở lần đầu worker khởi động lại. Master vẫn chỉ lưu tạm storage.session; đóng Chrome xóa master nhưng giữ đăng nhập, lần sau Get lại được ngay khi phiên còn hạn.
+- Giữ cùng ID bacfnnkfleabeilomjoflnikekbbcjkg, HRM_URL, Get/cache/audit và badge OK theo deadline của v2.6.2. Không thêm request lấy master định kỳ.
 
-## Giới hạn cần hiểu
+## Kiểm tra thực tế
 
-App chỉ biết hiệu lực đã đọc từ HRM. Nếu HRM bị reset sớm ngoài countdown, chưa có sự kiện/API theo dõi để xóa OK ngay tại thời điểm đó. Đây là đồng bộ badge theo thời hạn đã biết, không phải xác minh liên tục mã trên HRM.
+| Kiểm tra | Kết quả |
+| --- | --- |
+| npm ci --ignore-scripts --no-audit --no-fund | Thành công |
+| npm test | 176 kiểm thử đạt, 0 lỗi, 0 bỏ qua |
+| npm run build | Thành công; version backend/extension v2.6.3 khớp |
+| npm run extension:id | ID chung không đổi |
+| Phiên user/admin 72h qua mô phỏng Chrome restart sau 24h | Giữ login, không thêm lượt login, không lưu master lâu dài; hết 72h xóa phiên |
+| Policy DB/cookie 1h và 168h | Admin/user cùng theo cấu hình; cookie và deadline khớp; không tác động các phiên cũ |
+| Legacy, revoke, logout-race, first Copy after worker restart | Đạt; không hồi sinh token sau logout |
+| Chrome desktop/Vercel/HRM thật | Chưa nghiệm thu hoặc deploy trong phiên này |
 
-Chrome có thể trì hoãn alarm khi máy ngủ/tạm dừng/đóng trình duyệt. Alarm không đánh thức thiết bị; khi chạy lại app sẽ kiểm tra/dọn theo deadline. Copy vẫn kiểm tra hiệu lực và phiên trước khi trả mã. Không cam kết xử lý chính xác từng mili giây trong mọi trạng thái Chrome.
+Kiểm thử core/Chrome storage/lifecycle và UI dùng mô phỏng, DB dùng PostgreSQL/PGlite. Không mô tả đây là đã kiểm chứng browser restart trên Chrome desktop thật. Node local v24.22.3; source/hosting vẫn khai báo Node 22.x theo baseline, chưa chạy riêng Node 22. Browser test riêng được giữ trong source để chạy trên máy phù hợp, không skip/đánh dấu pass giả.
 
-Tài liệu Chrome alarms: https://developer.chrome.com/docs/extensions/reference/api/alarms .
+## Cập nhật từ v2.6.2
 
-## Xác minh
+Không cần migration mới hoặc Environment Variables mới. Cột DB user_session_hours giữ tên cũ để tương thích và dùng làm chính sách chung; không rename/reset DB.
 
-- npm test: 171 kiểm thử đạt, 0 lỗi, 0 bỏ qua.
-- npm run build: thành công; version backend/extension khớp v2.6.2; public key/ID guard đạt.
-- Các kiểm thử bổ sung: xóa OK/master không mở popup và không gọi HRM; startup dọn OK cũ; logout xóa badge; alarm theo deadline thay vì chu kỳ; deadline phiên sớm hơn; hủy callback cũ và giữ lịch lần Get mới.
-- Kiểm thử mô phỏng Chrome APIs/core và regression DB/UI. Chưa nghiệm thu alarm thực trên Chrome desktop hoặc kết nối Vercel/HRM production; hạn chế Chrome đầy đủ trong môi trường vẫn như bản trước. Node local v24.22.3; source/hosting giữ Node 22.x theo baseline.
+1. Deploy backend source v2.6.3.
+2. Chép đè thư mục extension đang cài rồi Reload tại chrome://extensions; giữ cùng ID, không cần Load unpacked lại.
+3. Trên web admin chọn thời hạn mong muốn tính bằng GIỜ. Ví dụ 72 giờ = 3 ngày, 168 giờ = 7 ngày. Nếu 8 giờ thì vẫn phải login sau 8 giờ đúng chính sách.
+4. Logout/login extension một lần để nhận deadline mới. Những lần mở Chrome sau giữ login đến deadline đó; không cần checkbox.
 
-## Cập nhật từ v2.6.1
+Chưa push GitHub, chưa deploy Vercel của Boss. Không có SQL migration mới để chạy. Tính năng Web Nhớ tài khoản/mật khẩu từ bản cũ không đổi trong phạm vi sửa này.
 
-Không cần migration mới, không biến môi trường mới. ID vẫn bacfnnkfleabeilomjoflnikekbbcjkg, giữ nguyên CHROME_EXTENSION_IDS. Thay source/deploy backend v2.6.2, cập nhật file extension trong thư mục đang dùng rồi Reload tại chrome://extensions. Không cần gỡ/cài lại. Get lại và chờ countdown về 0 khi popup đóng để nghiệm thu badge.
+## Kế tiếp đề xuất
 
-Chưa push/deploy lên GitHub/Vercel của Boss. Không phát hành Store.
-
-## Tiếp theo đề xuất
-
-v2.6.3 — Extension Setup & Reliability Polish: kiểm tra kết nối ở Cài đặt, hướng dẫn lỗi theo bước sau nghiệm thu. Chưa xây dựng.
+V2.6.4 — Extension Setup & Reliability Polish: kiểm tra kết nối trong Cài đặt, hướng dẫn lỗi theo bước sau nghiệm thu. Chưa triển khai.

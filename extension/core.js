@@ -1,8 +1,8 @@
-export const VERSION='2.6.2';
+export const VERSION='2.6.3';
 export const messages={
  INVALID_CREDENTIALS:'Sai tài khoản, mật khẩu hoặc tài khoản đã bị khóa.',UNAUTHENTICATED:'Phiên đã hết hạn hoặc bị thu hồi. Vui lòng đăng nhập lại.',
  EXTENSION_NOT_ALLOWED:'Extension chưa được cho phép. Thêm ID trong Cài đặt vào CHROME_EXTENSION_IDS trên Vercel rồi redeploy.',
- VERSION_MISMATCH:'Extension và backend khác phiên bản. Cập nhật cả hai lên v2.6.2 rồi tải lại extension.',
+ VERSION_MISMATCH:'Extension và backend khác phiên bản. Cập nhật cả hai lên v2.6.3 rồi tải lại extension.',
  RATE_LIMITED:'Bạn thao tác quá nhanh. Vui lòng chờ rồi thử lại.',NOT_CONFIGURED:'Server chưa cấu hình đầy đủ thông tin HRM.',
  AUTH_NOT_CONFIGURED:'Server chưa cấu hình đăng nhập.',DATABASE_NOT_READY:'Cơ sở dữ liệu chưa được khởi tạo.',DATABASE_UNAVAILABLE:'Không kết nối được cơ sở dữ liệu.',
  AUDIT_UNAVAILABLE:'Chưa ghi được lịch sử. Vui lòng thử lại.',LOGIN_FAILED:'Không đăng nhập được HRM.',AUTH_BLOCKED:'HRM yêu cầu xác minh. Liên hệ quản trị viên.',
@@ -19,7 +19,7 @@ export function normalizeBase(raw){
  catch{throw new Error('INVALID_URL');}
 }
 export function createCompanion({chrome:api,fetch:fetcher=fetch,wall=()=>Date.now(),mono=()=>performance.now(),schedule=setInterval,cancel=clearInterval,onState=async()=>{}}={}){
- let auth=null,config=null,state={phase:'idle'},epoch=0,pending=null,bootPromise,logging=false;
+ let auth=null,config=null,state={phase:'idle'},epoch=0,pending=null,bootPromise,logging=false,authWrites=Promise.resolve();
  const bornWall=wall(),bornMono=mono();let seen=bornWall;
  const now=()=>seen=Math.max(seen,wall(),bornWall+mono()-bornMono);
  const knownError=e=>Object.hasOwn(messages,e?.message)?e.message:'FAILED';
@@ -30,7 +30,19 @@ export function createCompanion({chrome:api,fetch:fetcher=fetch,wall=()=>Date.no
   await api.action.setBadgeText({text});await api.action.setBadgeBackgroundColor({color:state.phase==='ready'?'#18a778':'#da8b30'});
  }
  async function save(){await api.storage.session.set({companionState:state});await badge();await onState(publicState());}
- async function discardAuth(){auth=null;state={phase:'idle'};await api.storage.local.remove('companionAuth');await api.storage.session.remove('companionAuth');await save();}
+ // Serialize durable credential writes so a delayed refresh cannot restore a
+ // token after logout, expiry or a newer login. Store session token only.
+ async function persistAuth(){
+  const value=auth?structuredClone(auth):null,revision=epoch;
+  authWrites=authWrites.catch(()=>{}).then(async()=>{
+   if(revision!==epoch)return;
+   if(!value){await api.storage.local.remove('companionAuth');await api.storage.session.remove('companionAuth');return;}
+   await api.storage.session.set({companionAuth:value});
+   if(revision===epoch)await api.storage.local.set({companionAuth:value});
+  });
+  return authWrites;
+ }
+ async function discardAuth(){auth=null;state={phase:'idle'};await persistAuth();await save();}
  async function init(){
   if(!bootPromise)bootPromise=(async()=>{
    await api.storage.local.setAccessLevel?.({accessLevel:'TRUSTED_CONTEXTS'});
@@ -41,6 +53,7 @@ export function createCompanion({chrome:api,fetch:fetcher=fetch,wall=()=>Date.no
    if(auth&&(!Number.isFinite(auth.expiresAt)||auth.expiresAt<=now()||auth.base!==config?.base))await discardAuth();
    else if(state.phase==='pending'){state={phase:'error',error:'INTERRUPTED',durationMs:Math.max(0,now()-state.startedAt)};await save();}
    await expire();
+   if(auth){delete auth.remember;await persistAuth();}
    await badge();await onState(publicState());
   })();return bootPromise;
  }
@@ -93,23 +106,22 @@ export function createCompanion({chrome:api,fetch:fetcher=fetch,wall=()=>Date.no
    if(!Number.isFinite(data.sessionRemainingMs)||data.sessionRemainingMs<=0)throw new Error('UNAUTHENTICATED');
    auth.expiresAt=Math.min(auth.expiresAt,now()+data.sessionRemainingMs);
    auth.user=data.user;
-   await api.storage.session.set({companionAuth:auth});if(auth.remember)await api.storage.local.set({companionAuth:auth});
+   await persistAuth();
    await expire();await badge();await onState(publicState());return publicState();
   }catch(e){
    if(epoch===revision&&auth===current&&e.message==='UNAUTHENTICATED'){epoch++;pending?.controller.abort();await discardAuth();}
    throw e;
   }
  }
- async function login(username,password,remember=false){
+ async function login(username,password){
   await init();if(pending||auth||logging)throw new Error('BUSY');
   logging=true;try{
   const revision=epoch;
   const data=await transport('login',{username,password},null);
   if(revision!==epoch)throw new Error('INTERRUPTED');
   if(typeof data.extensionToken!=='string'||!data.extensionToken.startsWith('ext1.')||!Number.isFinite(data.sessionRemainingMs)||data.sessionRemainingMs<=0||!data.user)throw new Error('INVALID_RESPONSE');
-  auth={token:data.extensionToken,base:config.base,user:data.user,expiresAt:now()+data.sessionRemainingMs,remember:!!remember};
-  await api.storage.session.set({companionAuth:auth});
-  if(remember)await api.storage.local.set({companionAuth:auth});else await api.storage.local.remove('companionAuth');
+  auth={token:data.extensionToken,base:config.base,user:data.user,expiresAt:now()+data.sessionRemainingMs};
+  await persistAuth();
   state={phase:'idle'};await save();return publicState();
   }finally{logging=false;}
  }
@@ -155,6 +167,7 @@ export function createCompanion({chrome:api,fetch:fetcher=fetch,wall=()=>Date.no
   return publicState();
  }
  async function copy(){
+  await init();await expire();
   const revision=epoch,current=auth;
   await refresh();if(revision!==epoch||auth!==current)throw new Error('UNAUTHENTICATED');await expire();if(!auth)throw new Error('UNAUTHENTICATED');
   if(!state.master||state.master.expiresAt<=now())throw new Error('MASTER_EXPIRED');
