@@ -1,8 +1,9 @@
-export const VERSION='2.6.3';
+export const VERSION='2.6.5';
 export const messages={
  INVALID_CREDENTIALS:'Sai tài khoản, mật khẩu hoặc tài khoản đã bị khóa.',UNAUTHENTICATED:'Phiên đã hết hạn hoặc bị thu hồi. Vui lòng đăng nhập lại.',
  EXTENSION_NOT_ALLOWED:'Extension chưa được cho phép. Thêm ID trong Cài đặt vào CHROME_EXTENSION_IDS trên Vercel rồi redeploy.',
- VERSION_MISMATCH:'Extension và backend khác phiên bản. Cập nhật cả hai lên v2.6.3 rồi tải lại extension.',
+ VERSION_MISMATCH:'Extension và backend khác phiên bản. Cập nhật cả hai lên v2.6.5 rồi tải lại extension.',
+ TRY_AGAIN:'Yêu cầu khác đang lấy master. Vui lòng đợi vài giây rồi thử lại.',
  RATE_LIMITED:'Bạn thao tác quá nhanh. Vui lòng chờ rồi thử lại.',NOT_CONFIGURED:'Server chưa cấu hình đầy đủ thông tin HRM.',
  AUTH_NOT_CONFIGURED:'Server chưa cấu hình đăng nhập.',DATABASE_NOT_READY:'Cơ sở dữ liệu chưa được khởi tạo.',DATABASE_UNAVAILABLE:'Không kết nối được cơ sở dữ liệu.',
  AUDIT_UNAVAILABLE:'Chưa ghi được lịch sử. Vui lòng thử lại.',LOGIN_FAILED:'Không đăng nhập được HRM.',AUTH_BLOCKED:'HRM yêu cầu xác minh. Liên hệ quản trị viên.',
@@ -19,7 +20,7 @@ export function normalizeBase(raw){
  catch{throw new Error('INVALID_URL');}
 }
 export function createCompanion({chrome:api,fetch:fetcher=fetch,wall=()=>Date.now(),mono=()=>performance.now(),schedule=setInterval,cancel=clearInterval,onState=async()=>{}}={}){
- let auth=null,config=null,state={phase:'idle'},epoch=0,pending=null,bootPromise,logging=false,authWrites=Promise.resolve();
+ let auth=null,config=null,state={phase:'idle'},epoch=0,pending=null,bootPromise,logging=false,authWrites=Promise.resolve(),autoCopyGrant=null;
  const bornWall=wall(),bornMono=mono();let seen=bornWall;
  const now=()=>seen=Math.max(seen,wall(),bornWall+mono()-bornMono);
  const knownError=e=>Object.hasOwn(messages,e?.message)?e.message:'FAILED';
@@ -42,7 +43,7 @@ export function createCompanion({chrome:api,fetch:fetcher=fetch,wall=()=>Date.no
   });
   return authWrites;
  }
- async function discardAuth(){auth=null;state={phase:'idle'};await persistAuth();await save();}
+ async function discardAuth(){autoCopyGrant=null;auth=null;state={phase:'idle'};await persistAuth();await save();}
  async function init(){
   if(!bootPromise)bootPromise=(async()=>{
    await api.storage.local.setAccessLevel?.({accessLevel:'TRUSTED_CONTEXTS'});
@@ -140,7 +141,7 @@ export function createCompanion({chrome:api,fetch:fetcher=fetch,wall=()=>Date.no
   await init();await expire();if(!auth)throw new Error('UNAUTHENTICATED');
   if(pending)return publicState();if(state.master?.expiresAt>now())return publicState();
   const revision=epoch,current=auth,controller=new AbortController();
-  state={phase:'pending',startedAt:now(),step:0};
+  autoCopyGrant=null;state={phase:'pending',startedAt:now(),step:0};
   const task={controller,done:null};pending=task;
   await save();
   // Progress lives in storage.session; closing the popup does not cancel this job.
@@ -156,8 +157,10 @@ export function createCompanion({chrome:api,fetch:fetcher=fetch,wall=()=>Date.no
     // Conservatively remove an extra second for result transport. Never reset to 300s.
     state={phase:'ready',startedAt:state.startedAt,durationMs:Math.max(0,now()-state.startedAt),step:4,
      master:{password:data.password,expiresAt:now()+data.remainingMs-1000,requestId:data.requestId||''}};
+    autoCopyGrant={requestId:state.master.requestId,auth:current,revision,until:now()+2000};
     await save();
    }catch(e){
+    autoCopyGrant=null;
     if(epoch!==revision||auth!==current)return;
     const durationMs=Math.max(0,now()-(state.startedAt||now()));
     if(e.message==='UNAUTHENTICATED'){epoch++;await discardAuth();}
@@ -166,10 +169,15 @@ export function createCompanion({chrome:api,fetch:fetcher=fetch,wall=()=>Date.no
   })();
   return publicState();
  }
- async function copy(){
+ async function copy({auto=false,requestId}={}){
   await init();await expire();
   const revision=epoch,current=auth;
-  await refresh();if(revision!==epoch||auth!==current)throw new Error('UNAUTHENTICATED');await expire();if(!auth)throw new Error('UNAUTHENTICATED');
+  // One immediate Auto Copy uses the final authorization of this exact Get.
+  // The grant is memory-only, expires in 2s, and is consumed before any await.
+  const grant=autoCopyGrant;autoCopyGrant=null;
+  const freshlyVerified=auto&&grant&&grant.auth===current&&grant.revision===revision&&grant.until>now()&&
+   !!requestId&&requestId===grant.requestId&&requestId===state.master?.requestId;
+  if(!freshlyVerified)await refresh();if(revision!==epoch||auth!==current)throw new Error('UNAUTHENTICATED');await expire();if(!auth)throw new Error('UNAUTHENTICATED');
   if(!state.master||state.master.expiresAt<=now())throw new Error('MASTER_EXPIRED');
   return {password:state.master.password,expiresAt:state.master.expiresAt,requestId:state.master.requestId};
  }

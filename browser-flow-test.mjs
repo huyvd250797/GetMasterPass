@@ -3,20 +3,24 @@ import assert from 'node:assert/strict';
 import {collectMaster,readMasterFromHrm,optimizeHrmPage,prepareHrmRuntime,prepareHrmReader} from './lib/hrm-browser.mjs';
 
 function makePage({blocked=false,loginFails=false,popupState="absent",masterVisible=false,hoverOpens=true,home="https://hrm.ascvn.com.vn/HeThong"}={}) {
-  let evaluations=0;const actions=[],waits=[];
+  let evaluations=0,loggedIn=false;const actions=[],waits=[];
   const profile='.dropdown-user > a.dropdown-toggle';
   const page={
     async setRequestInterception(){},on(){},
     setDefaultTimeout(){},setDefaultNavigationTimeout(){},async goto(url){actions.push('goto');assert.equal(url,home);},
     url:()=>home,
-    async evaluate(){evaluations++;if(evaluations===1||evaluations===2)return blocked;if(evaluations===3){actions.push('clearClipboard');return;}
+    async evaluate(fn){
+      const text=String(fn);evaluations++;
+      if(text.includes('location.origin'))return loggedIn;
+      if(text.includes('document.title'))return blocked;
+      if(text.includes('writeText')){actions.push('clearClipboard');return;}
       actions.push('readMaster');return {password:'TEST-ONLY',seconds:90};},
-    async $(s){if(s==='input[name="UserName"]')return {};if(s==='a.gen-pass')return {boundingBox:async()=>({width:100,height:20}),isVisible:async()=>masterVisible};if(s==='#popupAddUpdatePassword #close'&&popupState!=='absent')return {isVisible:async()=>popupState==='visible',click:async()=>actions.push('closeNotice')};return null;},
+    async $(s){if(s==='input[name="UserName"]')return loggedIn?null:{};if(s==='a.gen-pass')return {boundingBox:async()=>({width:100,height:20}),isVisible:async()=>masterVisible};if(s==='#popupAddUpdatePassword #close'&&popupState!=='absent')return {isVisible:async()=>popupState==='visible',click:async()=>actions.push('closeNotice')};return null;},
     locator(s){return {fill:async()=>actions.push(s==='input[name="UserName"]'?'fillUsername':'fillPassword'),click:async()=>{
       if(s===profile){actions.push('openMenu');if(hoverOpens)masterVisible=true;masterVisible=!masterVisible;}
       else {if(!masterVisible)throw new Error('Master menu is closed');actions.push('getMaster');}
     }};},
-    async waitForFunction(){return {asElement:()=>({click:async()=>actions.push('submitLogin')})};},
+    async waitForFunction(){return {asElement:()=>({click:async()=>{loggedIn=true;actions.push('submitLogin');}})};},
     async waitForSelector(s,options){
       waits.push({selector:s,...options});
       if(loginFails&&s===profile)throw new Error('TEST failure');
@@ -100,12 +104,14 @@ test('local browser priming launches once without contacting HRM and warm primin
  try{
   const runtime=await prepareHrmReader(env,options);
   assert.equal(launches,1);assert.equal(pages,0);assert.equal(closedBrowsers,0);assert.equal(imports,2);assert.equal(binaries,1);
-  await readMasterFromHrm(env,{...options,runtime});assert.equal(launches,1);assert.equal(pages,1);assert.equal(closedPages,1);
+  await readMasterFromHrm(env,{...options,runtime});assert.equal(launches,1);assert.equal(pages,1);assert.equal(closedPages,0);
   const warmRuntime=await prepareHrmReader(env,options);
   assert.equal(warmRuntime,undefined);assert.equal(imports,2);assert.equal(binaries,1);assert.equal(pages,1);
   await readMasterFromHrm(env,{...options,runtime:warmRuntime});
-  assert.equal(launches,1);assert.equal(imports,2);assert.equal(closedPages,2);
-  assert.ok(visits.every(actions=>actions.includes('goto')&&actions.includes('getMaster')));
+  assert.equal(launches,1);assert.equal(imports,2);assert.equal(closedPages,0);assert.equal(pages,1);
+  assert.equal(visits[0].filter(a=>a==='goto').length,1);
+  assert.equal(visits[0].filter(a=>a==='submitLogin').length,1);
+  assert.equal(visits[0].filter(a=>a==='getMaster').length,2);
  }finally{await pool.clear();}assert.equal(closedBrowsers,1);
 });
 
@@ -187,20 +193,23 @@ test('lightweight browser skips only HRM image/font/media, preserving UI scripts
  }
  const n=actions.length;handler({isInterceptResolutionHandled:()=>true});assert.equal(actions.length,n);
 });
-test('warm HRM browser keeps the ordinary login session while pages close after each read',async()=>{
- const {createBrowserPool}=await import('./lib/browser-pool.mjs');const pool=createBrowserPool();let launches=0,loggedIn=false,logins=0,closedPages=0,closedBrowsers=0;
+test('warm tab avoids reload; expired or closed tab is replaced before another Copy',async()=>{
+ const {createBrowserPool}=await import('./lib/browser-pool.mjs');const pool=createBrowserPool();
+ let launches=0,closedPages=0,closedBrowsers=0,valid=true,closed=false;const visits=[];
  const browser={connected:true,defaultBrowserContext:()=>({overridePermissions:async()=>{}}),newPage:async()=>{
-  const {page,actions}=makePage();const lookup=page.$;
-  page.$=async selector=>selector==='input[name="UserName"]'&&loggedIn?null:lookup(selector);
-  page.close=async()=>{closedPages++;if(actions.includes('submitLogin')){loggedIn=true;logins++;}};
-  return page;
+  const {page,actions}=makePage();visits.push(actions);const evaluate=page.evaluate;
+  page.evaluate=async(fn,...args)=>String(fn).includes('location.origin')?valid:evaluate(fn,...args);
+  page.isClosed=()=>closed;page.close=async()=>{closedPages++;};return page;
  },close:async()=>{closedBrowsers++;}};
  const options={browserPool:pool,platform:'linux',loadPuppeteer:async()=>({default:{launch:async()=>{launches++;return browser;}}}),loadChromium:async()=>({default:{args:[],executablePath:async()=>'/TEST'}})};
  const env={VERCEL:'1',HRM_USERNAME:'TEST',HRM_PASSWORD:'TEST'};
  try{
   await readMasterFromHrm(env,options);await readMasterFromHrm(env,options);
-  assert.equal(launches,1);assert.equal(logins,1);assert.equal(closedPages,2);assert.equal(closedBrowsers,0);
-  loggedIn=false;await readMasterFromHrm(env,options);assert.equal(logins,2);assert.equal(launches,1);
+  assert.equal(launches,1);assert.equal(visits.length,1);assert.equal(closedPages,0);
+  assert.equal(visits[0].filter(a=>a==='goto').length,1);assert.equal(visits[0].filter(a=>a==='submitLogin').length,1);
+  assert.equal(visits[0].filter(a=>a==='getMaster').length,2);
+  valid=false;await readMasterFromHrm(env,options);assert.equal(visits.length,2);assert.equal(closedPages,1);
+  valid=true;closed=true;await readMasterFromHrm(env,options);assert.equal(visits.length,3);assert.equal(closedPages,2);
  }finally{await pool.clear();}assert.equal(closedBrowsers,1);
 });
 

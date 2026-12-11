@@ -7,7 +7,7 @@ import {handleMasterDelivery} from '../lib/master-delivery.mjs';
 import {handleAuthRequest,handleAdminRequest,handleHistoryRequest} from '../lib/auth-api.mjs';
 import {createMasterReader} from '../lib/master-cache.mjs';
 import {readMasterFromHrm} from '../lib/hrm-browser.mjs';
-const localMasterReader=createMasterReader({reader:env=>readMasterFromHrm({...env,VERCEL:''})});
+const localMasterReader=createMasterReader({reader:(env,options)=>readMasterFromHrm({...env,VERCEL:''},options)});
 const port=Number(process.env.PORT||8787);
 if(!Number.isInteger(port)||port<1024||port>65535)throw new Error('Invalid PORT');
 const host=`127.0.0.1:${port}`;

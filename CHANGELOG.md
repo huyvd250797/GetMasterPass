@@ -1,5 +1,13 @@
 # Changelog
 
+## v2.6.5 — Faster Get Processing
+
+- Xây lại trực tiếp từ source v2.6.3, thay gói v2.6.4. Giữ thời gian chờ v2.6.3, không có deadline chung 40s/client 45s.
+- Giữ tab HRM hợp lệ để bỏ tạo trang/tải trang/login lặp lại. Tab đã đóng/hết phiên/mất menu hoặc probe không phản hồi được thay trước khi Copy, không tự retry thao tác Copy.
+- Auto Copy ngay sau Get bỏ một lượt session API qua grant RAM dùng một lần, tối đa 2s, ràng buộc phiên/request. Copy thủ công/hết grant/restart vẫn kiểm tra server.
+- Ghi thời gian từng bước bằng nhãn an toàn, bảo toàn cache/audit/quyền và thời hạn master/phiên, giữ ID chung. Thêm regression chính sách chờ và Chromium speed fixture. Không migration/env bắt buộc mới.
+
+
 ## v2.6.3 — Server Session Persistence
 
 - Extension mặc định lưu token sau login thành công đến expiry server, không mất khi đóng Chrome, bỏ checkbox giữ phiên. Không lưu password; master vẫn session-only.

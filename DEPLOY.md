@@ -1,13 +1,14 @@
-# Deploy V2.6.3 — Server Session Persistence
+# Deploy V2.6.5 — Faster Get Processing
 
-Không cần migration mới hoặc biến môi trường mới khi nâng từ v2.6.2. Giữ database và dữ liệu hiện có.
+Nâng trực tiếp từ v2.6.3, thay thế gói v2.6.4 đã gửi. Không cần chạy migration mới hoặc thêm biến môi trường bắt buộc.
 
-1. Dùng thư mục gốc có package.json làm Vercel Root Directory. Node 22.x; build npm run build; output dist. Giữ cấu hình functions hiện có.
-2. Giữ nguyên HRM_URL/HRM_USERNAME/HRM_PASSWORD, ADMIN_USERNAME/ADMIN_PASSWORD, SESSION_SECRET, DATABASE_URL và CHROME_EXTENSION_IDS=bacfnnkfleabeilomjoflnikekbbcjkg.
-3. Deploy source backend v2.6.3, cập nhật file extension trong thư mục đang dùng rồi Reload ở chrome://extensions. Không gỡ/cài lại từ v2.6.2.
-4. Vào web admin → Tài khoản → Thời hạn phiên đăng nhập → Lưu số giờ mong muốn (1–168, ví dụ 72 cho 3 ngày). Áp dụng chung admin/user từ lần login mới.
-5. Đăng xuất/đăng nhập lại extension một lần để nhận thời hạn mới. Không cần chọn giữ phiên. Phiên cũ không tự kéo dài khi deploy hoặc đổi cấu hình.
+1. Root có package.json, Vercel Node 22.x, build `npm run build`, output `dist`. Giữ maxDuration 60s của functions Get/extension như baseline. Source giữ reader 50s, lease loop 48s, Get client 65s/session 20s của v2.6.3. Không có deadline 40s.
+2. Giữ HRM_URL/HRM_USERNAME/HRM_PASSWORD, ADMIN_USERNAME/ADMIN_PASSWORD, SESSION_SECRET, DATABASE_URL, CHROME_EXTENSION_IDS=bacfnnkfleabeilomjoflnikekbbcjkg. Không reset database. Để các cờ cache/browser/page/lightweight mặc định bật.
+3. Push toàn bộ source qua GitHub và đợi deployment thành công. Repo hiện có cần clone/fetch/tích hợp trước; không force push ghi đè. Source ZIP chưa tự push/deploy tài khoản Boss.
+4. Chép đè đầy đủ file extension vào folder đang cài → chrome://extensions → Reload. Backend và extension phải cùng v2.6.5. Không cần Remove/Load unpacked lại hoặc login lại nếu token còn hạn. Không dùng client v2.6.4 cũ.
+5. Kiểm tra Get mới, cache hit, Get mới sau mã hết hạn, Copy lại, đóng/mở popup, khóa/reset/thu hồi tài khoản và badge hết hạn.
+6. Trong Vercel Logs xem master_request_completed: source/readerMs/processingMs/timings/requestId. Timings chỉ là nhãn và thời gian, không chứa password/token. So sánh cold start với tab sẵn; số đo local fixture không phải production.
 
-Backend dùng cột user_session_hours hiện có như chính sách chung để tương thích DB, không đổi schema. Không đổi sang đơn vị ngày hoặc tự sửa giá trị DB. App/web/extension luôn kiểm tra expiry và thu hồi phiên như trước.
+Tab được giữ chỉ trong instance còn sống. Khi đổi deploy, instance mới hoặc pool hết hạn thì lần Get cần tải HRM/login như trước. Nếu cần chẩn đoán, HRM_PAGE_REUSE=0 rồi redeploy để quay lại tạo tab mới mỗi lần đọc. Không thay gói dịch vụ/region trong source.
 
-Chưa push/deploy vào tài khoản Boss. Khi push GitHub: clone/fetch repo hiện có, tích hợp source, commit và push bình thường; không force push/xóa lịch sử. Redeploy khi thay biến môi trường. Không đóng gói .env.local hoặc secrets.
+Rollback backend và extension cùng v2.6.3, giữ database/schema/secret. Xem README/RELEASE-NOTES cho giới hạn thực tế.

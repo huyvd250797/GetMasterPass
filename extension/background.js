@@ -13,7 +13,7 @@ chrome.runtime.onMessage.addListener((message,sender,respond)=>{
    case 'logout':return companion.logout();
    case 'configure':return companion.configure(message.base);
    case 'get':return companion.startGet();
-   case 'copy':return companion.copy();
+   case 'copy':return companion.copy({auto:message.auto===true,requestId:message.requestId});
    default:throw new Error('FAILED');
   }
  })().then(data=>respond({ok:true,data})).catch(e=>respond({ok:false,error:companion.error(e),message:messages[companion.error(e)]}));

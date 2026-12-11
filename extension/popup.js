@@ -36,13 +36,13 @@ function render(next){
  if(state.phase==='error'&&previous?.error!==state.error)notice(state.errorText,'error');
  if(!ready)clearManual();
  tick();
- if(ready&&autoCopy&&lastReady!==state.requestId){autoCopy=false;lastReady=state.requestId;void copy();}
+ if(ready&&autoCopy&&lastReady!==state.requestId){autoCopy=false;lastReady=state.requestId;void copy(true);}
 }
 async function update(action='state'){try{render(await send(action));}catch(e){error(e);try{render(await send('state'));}catch{}}}
-async function copy(){
+async function copy(auto=false){
  if(busy)return;busy=true;$('copy').disabled=true;
  try{
-  const result=await send('copy');
+  const result=await send('copy',{auto:auto===true,requestId:state?.requestId});
   if(!state?.user||result.expiresAt<=now())throw new Error('MASTER_EXPIRED');
   try{await navigator.clipboard.writeText(result.password);notice('Đã copy master.','success');clearManual();}
   catch{manualExpiry=result.expiresAt;$('manual').value=result.password;$('manual-panel').hidden=false;$('manual').focus();$('manual').select();notice('Chrome chưa copy được. Chọn mã bên trên rồi nhấn Ctrl+C.','error');}
@@ -59,7 +59,7 @@ $('get').addEventListener('click',async()=>{
  if(busy)return;autoCopy=true;notice('');$('error-details').open=false;
  try{render(await send('get'));}catch(e){autoCopy=false;error(e);await update();}
 });
-$('copy').addEventListener('click',copy);
+$('copy').addEventListener('click',()=>copy(false));
 $('logout').addEventListener('click',async()=>{
  autoCopy=false;clearManual();$('logout').disabled=true;
  try{const result=await send('logout');render(result);notice(result.logoutRevoked?'Đã đăng xuất.':'Đã xóa phiên trên extension. Chưa kết nối được server để thu hồi phiên; phiên cũ sẽ hết hạn theo cấu hình.');}

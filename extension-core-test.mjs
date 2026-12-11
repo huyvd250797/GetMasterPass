@@ -122,3 +122,25 @@ test('first Copy after worker restart initializes the saved session before check
  const restored=h.build();assert.equal((await restored.copy()).password,'TEST-ONLY-MASTER');
  assert.equal(h.requests.filter(r=>r.body.action==='login').length,1);
 });
+
+
+test('immediate Auto Copy skips a redundant session request once; later Copy still verifies revocation',async()=>{
+ const h=fixture();await h.login();await h.core.startGet();await h.core.wait();
+ const id=(await h.core.snapshot()).requestId;
+ assert.equal((await h.core.copy({auto:true,requestId:id})).password,'TEST-ONLY-MASTER');assert.equal(h.checks,0);
+ h.revoke();await assert.rejects(h.core.copy({auto:true,requestId:id}),/UNAUTHENTICATED/);assert.equal(h.checks,1);
+});
+test('Auto Copy grant expires, is bound to request, and is not restored after worker restart',async()=>{
+ for(const mode of ['expired','wrong-request','restart']){
+  const h=fixture();await h.login();await h.core.startGet();await h.core.wait();const id=(await h.core.snapshot()).requestId;
+  if(mode==='expired')h.advance(2001);
+  const core=mode==='restart'?h.build():h.core;h.revoke();
+  await assert.rejects(core.copy({auto:true,requestId:mode==='wrong-request'?'WRONG':id}),/UNAUTHENTICATED/);assert.equal(h.checks,1);
+ }
+});
+
+test('Get completing at 50 seconds still succeeds and Auto Copy uses its final verification',async()=>{
+ const h=fixture({defer:true});await h.login();await h.core.startGet();h.advance(50000);h.finish();await h.core.wait();
+ const state=await h.core.snapshot();assert.equal(state.phase,'ready');assert.equal(state.durationMs,50000);
+ assert.equal((await h.core.copy({auto:true,requestId:state.requestId})).password,'TEST-ONLY-MASTER');assert.equal(h.checks,0);
+});
