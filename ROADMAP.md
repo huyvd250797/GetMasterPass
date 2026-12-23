@@ -11,6 +11,4 @@
 | v2.6.3 — Server Session Persistence | Đã triển khai source; chờ nghiệm thu thực tế | Tự lưu phiên qua lần đóng Chrome, dùng cấu hình chung admin/user | Giữ token đến expiry server; không migration | Restart hôm sau, hạn 1/168h, revoke/logout/expiry và build | v2.6.2 |
 | v2.6.4 — Faster Get & Timeout Recovery | Đã bị thay thế, không dùng làm baseline | Gói trước có deadline mới không đúng yêu cầu | Không kế thừa source của gói này | Dùng v2.6.5 thay thế | — |
 | v2.6.5 — Faster Get Processing | Đã xây source từ v2.6.3; chờ nghiệm thu production | Dùng lại tab, giảm API Auto Copy, đo từng bước | Giữ chính sách chờ baseline, không migration | 180 test, build Node 22, Chromium fixture đạt | v2.6.3 |
-| v2.6.6 — Extension Setup & Reliability Polish | Tạm hoãn; chuyển đề xuất sang v2.7.1 | Kiểm tra kết nối ở Cài đặt, hướng dẫn lỗi | Sau nghiệm thu | Boss chọn triển khai | v2.6.5 |
-| v2.7.0 — Master & EDU Companion | Đã xây source; chờ nghiệm thu HRM thật | Get/Copy/timer/lỗi riêng hai loại trên web/extension | Scope cache, gate và audit riêng; không migration | 192 unit/DOM/DB tests; build và Chromium fixture; production chưa nghiệm thu | Source v2.6.5 Boss gửi |
-| v2.7.1 — Extension Setup & Reliability Polish | Đề xuất, chưa xây | Kiểm tra kết nối trong Cài đặt, hướng dẫn lỗi | Sau nghiệm thu EDU | Boss chọn triển khai | v2.7.0 |
+| v2.6.6 — Extension Setup & Reliability Polish | Đề xuất | Kiểm tra kết nối ở Cài đặt, hướng dẫn lỗi | Sau nghiệm thu | Boss chọn triển khai | v2.6.5 |

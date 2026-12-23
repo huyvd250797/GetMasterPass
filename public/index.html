@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Master Password</title>
-  <meta name="description" content="Lấy mật khẩu Master và EDU, copy và theo dõi thời gian hiệu lực riêng.">
+  <meta name="description" content="Lấy mật khẩu master, copy và theo dõi thời gian hiệu lực.">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
@@ -27,12 +27,13 @@
     <section id="workspace" hidden>
       <div class="toolbar"><span id="who" class="note"></span><button id="logout" class="secondary" type="button">Đăng xuất</button></div>
       <nav class="tabs" aria-label="Chức năng">
-        <button id="tab-master" type="button" aria-pressed="true">Master / EDU</button>
+        <button id="tab-master" type="button" aria-pressed="true">Lấy master</button>
         <button id="tab-history" type="button" class="secondary" aria-pressed="false" hidden>Lịch sử</button>
         <button id="tab-users" type="button" class="secondary" aria-pressed="false" hidden>Tài khoản</button>
         <button id="tab-password" type="button" class="secondary" aria-pressed="false" hidden>Đổi mật khẩu</button>
       </nav>
-      <section id="master-panel" aria-label="Lấy mật khẩu Master và EDU"><div class="dual-password-grid"><article class="password-slot">        <div class="master-heading"><div><p class="eyebrow">MASTER ACCESS</p><h2>Lấy mật khẩu master</h2></div><span id="master-state" class="state-pill" data-state="ready">Sẵn sàng</span></div>
+      <section id="master-panel" aria-label="Lấy mật khẩu master">
+        <div class="master-heading"><div><p class="eyebrow">MASTER ACCESS</p><h2>Lấy mật khẩu master</h2></div><span id="master-state" class="state-pill" data-state="ready">Sẵn sàng</span></div>
         <div class="master-content">
     <section id="active" hidden aria-label="Thời gian còn hiệu lực">
       <p id="master-usage" class="master-usage"><span>Mật khẩu master do Mr. HuyVo quản lý. Vui lòng chỉ sử dụng đúng mục đích.</span> </p>
@@ -52,29 +53,9 @@
     <details id="get-error-details" class="error-details" hidden><summary>Chi tiết lỗi</summary><pre id="get-error-code"></pre></details>
     <div id="get-duration" class="duration-card" role="status" aria-live="polite" hidden><span id="get-duration-label">Lần Get vừa hoàn tất</span><strong id="get-duration-value">0 giây</strong></div>
         </div>
-</article><article class="password-slot edu-slot">        <div class="master-heading"><div><p class="eyebrow">EDU ACCESS</p><h2>Lấy mật khẩu EDU</h2></div><span id="edu-master-state" class="state-pill" data-state="ready">Sẵn sàng</span></div>
-        <div class="master-content">
-    <section id="edu-active" hidden aria-label="Thời gian còn hiệu lực">
-      <p id="edu-master-usage" class="master-usage"><span>Mật khẩu master do Mr. HuyVo quản lý. Vui lòng chỉ sử dụng đúng mục đích.</span> </p>
-      <p id="edu-seconds">0</p><p class="timer-label">giây còn hiệu lực</p>
-      <p class="active-note">Dùng mã trước khi thời gian kết thúc.</p>
-      <div class="track" aria-hidden="true"><div id="edu-progress"></div></div>
-    </section>
-    <button id="edu-get" type="button">Get EDU password</button>
-    <section id="edu-get-progress" class="get-progress" hidden aria-label="Tiến trình lấy mật khẩu">
-      <div class="get-progress-head"><span id="edu-get-progress-label" role="status" aria-live="polite">Chuẩn bị yêu cầu…</span><span id="edu-get-progress-step">0%</span></div>
-      <div id="edu-get-progress-track" class="track" role="progressbar" aria-label="Tiến độ ước tính" aria-valuemin="0" aria-valuemax="100" aria-describedby="edu-get-progress-hint" aria-valuenow="0"><div id="edu-get-progress-bar"></div></div>
-      <div class="get-progress-meta"><p id="edu-get-progress-hint" class="get-progress-hint">Tiến độ ước tính</p><p class="get-clock">Đã chờ <strong id="edu-get-elapsed">0 giây</strong></p></div>
-    </section>
-    <button id="edu-copy" class="icon-button" type="button" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg><span>Copy EDU</span></button>
-    <textarea id="edu-manual" rows="2" readonly hidden aria-label="Mật khẩu để copy thủ công" spellcheck="false" autocomplete="off"></textarea>
-    <p id="edu-status" role="status" aria-live="polite"></p>
-    <details id="edu-get-error-details" class="error-details" hidden><summary>Chi tiết lỗi</summary><pre id="edu-get-error-code"></pre></details>
-    <div id="edu-get-duration" class="duration-card" role="status" aria-live="polite" hidden><span id="edu-get-duration-label">Lần Get vừa hoàn tất</span><strong id="edu-get-duration-value">0 giây</strong></div>
-        </div>
-</article></div></section>
+      </section>
       <section id="history-panel" hidden>
-        <h2>Lịch sử lấy Master / EDU</h2>
+        <h2>Lịch sử lấy master</h2>
         <div class="toolbar"><span class="note">Chỉ admin quản lý lịch sử.</span><button id="history-delete-all" class="danger" type="button">Xóa tất cả lịch sử</button></div>
         <form id="history-form">
           <div class="grid">
@@ -90,7 +71,7 @@
           <div class="stat">Lỗi / từ chối<strong id="stat-failed">0</strong></div>
         </div>
         <p class="note">Giờ Việt Nam · Đã trả mã là server đã ghi nhận và chuẩn bị trả kết quả. Copy lại không tăng số lần Get.</p>
-        <div class="table-wrap"><table><thead><tr><th>Người dùng</th><th>Loại</th><th>Thời điểm yêu cầu</th><th>Kết quả</th><th>Hết hiệu lực</th><th>Mã giao dịch</th><th>Thao tác</th></tr></thead><tbody id="history-rows"></tbody></table></div>
+        <div class="table-wrap"><table><thead><tr><th>Người dùng</th><th>Thời điểm yêu cầu</th><th>Kết quả</th><th>Hết hiệu lực</th><th>Mã giao dịch</th><th>Thao tác</th></tr></thead><tbody id="history-rows"></tbody></table></div>
         <div class="toolbar"><button id="history-prev" class="secondary" type="button">Trước</button><span id="history-page" class="note"></span><button id="history-next" class="secondary" type="button">Tiếp</button></div>
       </section>
       <section id="users-panel" hidden>

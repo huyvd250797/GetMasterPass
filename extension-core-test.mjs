@@ -12,7 +12,7 @@ function fixture({local={},session={},defer=false,failLogin=false,permission=tru
   if(b.action==='logout'){logged=false;return response(200,{ok:true});}
   if(b.action==='session'){checks++;return logged&&time<serverExpiresAt?response(200,{sessionRemainingMs:serverExpiresAt-time,user:{username:'tester',fullName:'TEST USER',role}}):response(401,{error:'UNAUTHENTICATED'});}
   if(b.action==='get'){
-   gets++;const data={kind:b.kind||'master',password:b.kind==='edu'?'EDU-ONLY-TEST':'TEST-ONLY-MASTER',remainingMs:b.kind==='edu'?60000:90000,requestId:b.kind==='edu'?'EDU-REQUEST':'TEST-REQUEST',version:VERSION};
+   gets++;const data={password:'TEST-ONLY-MASTER',remainingMs:90000,requestId:'TEST-REQUEST',version:VERSION};
    if(defer)return new Promise(resolve=>{finish=()=>resolve(response(200,data));});
    return new Response([JSON.stringify({type:'progress',step:2,version:VERSION}),JSON.stringify({type:'result',status:200,data}), ''].join('\n'),{headers:{'Content-Type':'application/x-ndjson'}});
   }throw new Error('Unexpected');
@@ -143,37 +143,4 @@ test('Get completing at 50 seconds still succeeds and Auto Copy uses its final v
  const h=fixture({defer:true});await h.login();await h.core.startGet();h.advance(50000);h.finish();await h.core.wait();
  const state=await h.core.snapshot();assert.equal(state.phase,'ready');assert.equal(state.durationMs,50000);
  assert.equal((await h.core.copy({auto:true,requestId:state.requestId})).password,'TEST-ONLY-MASTER');assert.equal(h.checks,0);
-});
-
-
-test('Master and EDU keep separate secrets, requests, expiry and session-only storage',async()=>{
- const h=fixture();await h.login();await h.core.startGet();await h.core.wait();
- const master=(await h.core.snapshot()).masterExpiresAt;
- await h.core.startGet('edu');await h.core.wait();let state=await h.core.snapshot();
- assert.equal(state.phase,'ready');assert.equal(state.edu.phase,'ready');assert.equal(state.masterExpiresAt,master);
- assert.equal((await h.core.copy()).password,'TEST-ONLY-MASTER');assert.equal((await h.core.copy({kind:'edu'})).password,'EDU-ONLY-TEST');
- assert.equal(h.requests.filter(r=>r.body.action==='get'&&r.body.kind==='edu').length,1);
- assert.doesNotMatch(JSON.stringify(h.chrome.storage.local.data),/EDU-ONLY-TEST|TEST-ONLY-MASTER/);
- assert.doesNotMatch(JSON.stringify(state),/EDU-ONLY-TEST|TEST-ONLY-MASTER/);
- h.advance(59000);await h.core.expire();state=await h.core.snapshot();
- assert.equal(state.edu.expiresAt,null);assert.equal(state.masterExpiresAt,master);assert.equal(h.badges.at(-1),'OK');
- await assert.rejects(h.core.copy({kind:'edu'}),/EDU_EXPIRED/);assert.equal((await h.core.copy()).password,'TEST-ONLY-MASTER');
- h.advance(30000);await h.core.expire();assert.equal(h.badges.at(-1),'');
-});
-test('EDU survives worker restart while valid; revoke and logout clear both kinds',async()=>{
- const h=fixture();await h.login();await h.core.startGet();await h.core.wait();await h.core.startGet('edu');await h.core.wait();
- const restored=h.build();assert.equal((await restored.copy({kind:'edu'})).password,'EDU-ONLY-TEST');
- h.revoke();await assert.rejects(restored.copy({kind:'edu'}),/UNAUTHENTICATED/);
- assert.equal((await restored.snapshot()).masterExpiresAt,null);assert.equal((await restored.snapshot()).edu.expiresAt,null);
- assert.equal(h.chrome.storage.session.data.companionEduState.master,undefined);
-});
-test('EDU immediate Auto Copy is typed and one-use; a later Copy still checks revoke',async()=>{
- const h=fixture();await h.login();await h.core.startGet('edu');await h.core.wait();const id=(await h.core.snapshot()).edu.requestId;
- assert.equal((await h.core.copy({kind:'edu',auto:true,requestId:id})).password,'EDU-ONLY-TEST');assert.equal(h.checks,0);
- h.revoke();await assert.rejects(h.core.copy({kind:'edu',auto:true,requestId:id}),/UNAUTHENTICATED/);assert.equal(h.checks,1);
-});
-test('EDU in-flight logout drops late result and invalid kinds never start work',async()=>{
- const h=fixture({defer:true});await h.login();await assert.rejects(async()=>h.core.startGet('other'),/INVALID_INPUT/);
- await h.core.startGet('edu');await assert.rejects(h.core.startGet(),/BUSY/);await h.core.logout();h.finish();await h.core.wait();
- assert.equal((await h.core.snapshot()).edu.expiresAt,null);assert.equal(h.chrome.storage.session.data.companionEduState.master,undefined);
 });
