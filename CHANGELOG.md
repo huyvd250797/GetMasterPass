@@ -1,5 +1,15 @@
 # Changelog
 
+## v2.7.0 — Master & EDU Companion
+
+- Web/extension thêm Get & Copy EDU, Copy lại, tiến trình, lỗi và countdown độc lập với Master; web PC hai cột, mobile xếp dọc, extension hai thẻ.
+- Bộ đọc EDU chọn nhãn riêng và timer thuộc mục EDU, hỗ trợ timer ban đầu rỗng. Không fallback sang Master. Thêm tùy chọn selector server khi DOM thật khác nhận diện tự động.
+- Tách cache RAM/pending và scope ciphertext Neon theo loại; dùng chung phiên/browser khi phù hợp, không trộn clipboard/timer. Gate riêng theo loại, giữ chống bấm lặp 10s của cùng loại.
+- Lịch sử GET_EDU và GET_MASTER, cột Loại, thống kê/xóa lịch sử tính cả hai. Không cần migration mới vì dùng schema hiện có.
+- Extension lưu riêng hai mã trong session storage, alarm gần nhất, badge OK khi còn ít nhất một mã và tooltip chỉ rõ loại. Logout/thu hồi/hết phiên xóa cả hai. Auto Copy grant riêng theo loại/request.
+- Giữ chính sách chờ/tối ưu tab của v2.6.5 và ID chung. Thêm kiểm thử EDU cache/ciphertext/audit/UI/core và Chromium fixture. HRM thật chưa nghiệm thu.
+
+
 ## v2.6.5 — Faster Get Processing
 
 - Xây lại trực tiếp từ source v2.6.3, thay gói v2.6.4. Giữ thời gian chờ v2.6.3, không có deadline chung 40s/client 45s.

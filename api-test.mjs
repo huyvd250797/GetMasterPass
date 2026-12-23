@@ -25,7 +25,7 @@ test('successful request subtracts closing time, keeps original lifetime and dis
   }});
   assert.equal(result.status,200);assert.equal(result.headers.get('cache-control'),'no-store');
   const data=await result.json();assert.match(data.requestId,/^[a-f0-9-]{36}$/);delete data.requestId;
-  assert.deepEqual(data,{password:'TEST-ONLY',remainingMs:119700,processingMs:20200,version:APP_VERSION});
+  assert.deepEqual(data,{kind:'master',password:'TEST-ONLY',remainingMs:119700,processingMs:20200,version:APP_VERSION});
 });
 test('failure response and runtime log contain only allowlisted diagnostics',async()=>{
   const logs=[];

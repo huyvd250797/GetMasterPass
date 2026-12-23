@@ -12,8 +12,8 @@ chrome.runtime.onMessage.addListener((message,sender,respond)=>{
    case 'login':return companion.login(message.username,message.password);
    case 'logout':return companion.logout();
    case 'configure':return companion.configure(message.base);
-   case 'get':return companion.startGet();
-   case 'copy':return companion.copy({auto:message.auto===true,requestId:message.requestId});
+   case 'get':return companion.startGet(message.kind??'master');
+   case 'copy':return companion.copy({kind:message.kind??'master',auto:message.auto===true,requestId:message.requestId});
    default:throw new Error('FAILED');
   }
  })().then(data=>respond({ok:true,data})).catch(e=>respond({ok:false,error:companion.error(e),message:messages[companion.error(e)]}));

@@ -163,11 +163,11 @@
   total=d.stats.total;for(const k of ['total','issued','failed'])$('stat-'+k).textContent=String(d.stats[k]);
   $('history-rows').replaceChildren();const labels={issued:'Đã trả mã',failed:'Lỗi',denied:'Từ chối',pending:'Đang xử lý',interrupted:'Gián đoạn / chưa trả mã'};
   for(const r of d.items){
-   const tr=row([`${r.full_name} (${r.username})`,time(r.requested_at),`${labels[r.status]||r.status}${r.error_code?' · '+r.error_code:''}`,time(r.expires_at),r.id]);
+   const tr=row([`${r.full_name} (${r.username})`,r.password_kind==='edu'?'EDU':'Master',time(r.requested_at),`${labels[r.status]||r.status}${r.error_code?' · '+r.error_code:''}`,time(r.expires_at),r.id]);
    const td=document.createElement('td'),button=document.createElement('button');button.type='button';button.className='danger';button.textContent='Xóa';button.disabled=r.status==='pending';
    button.addEventListener('click',()=>openDelete(r.id,`Xóa yêu cầu của ${r.full_name} (${r.username}) lúc ${time(r.requested_at)}?`));td.append(button);tr.append(td);$('history-rows').append(tr);
   }
-  if(!d.items.length)empty($('history-rows'),'Không có yêu cầu trong khoảng đã chọn.',6);
+  if(!d.items.length)empty($('history-rows'),'Không có yêu cầu trong khoảng đã chọn.',7);
   $('history-prev').disabled=offset===0;$('history-next').disabled=offset+50>=total;
   $('history-page').textContent=total?`${offset+1}–${Math.min(offset+50,total)} / ${total}`:'0 yêu cầu';
  }
@@ -176,7 +176,7 @@
   if(!role||['history','users'].includes(name)&&role!=='admin'||name==='password'&&role!=='user')return;
   selectedTab=name;show('app-status','');
   for(const t of ['master','history','users','password']){$(t+'-panel').hidden=t!==name;$('tab-'+t).setAttribute('aria-pressed',String(t===name));}
-  document.querySelector('main').classList.toggle('wide',name!=='master');
+  document.querySelector('main').classList.toggle('wide',true);
   try{if(name==='users')await loadUsers();if(name==='history'){offset=0;if(window.MasterSession?.user.role==='admin')await loadUsers();await loadHistory();}}
   catch(e){show('app-status',errorText(e),'error');}
  }

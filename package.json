@@ -1,17 +1,18 @@
 {
   "name": "master-password-helper",
-  "version": "2.6.5",
+  "version": "2.7.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "node --env-file-if-exists=.env.local scripts/dev.mjs",
     "start": "npm run dev",
     "build": "node scripts/build.mjs",
-    "test": "node --test ui-test.mjs api-test.mjs browser-flow-test.mjs version-test.mjs auth-test.mjs store-test.mjs auth-ui-test.mjs master-cache-test.mjs shared-master-test.mjs master-delivery-test.mjs browser-pool-test.mjs admission-test.mjs session-policy-test.mjs hrm-config-test.mjs extension-api-test.mjs extension-core-test.mjs extension-ui-test.mjs extension-identity-test.mjs extension-expiry-test.mjs speed-policy-test.mjs",
+    "test": "node --test ui-test.mjs api-test.mjs browser-flow-test.mjs version-test.mjs auth-test.mjs store-test.mjs auth-ui-test.mjs master-cache-test.mjs shared-master-test.mjs master-delivery-test.mjs browser-pool-test.mjs admission-test.mjs session-policy-test.mjs hrm-config-test.mjs extension-api-test.mjs extension-core-test.mjs extension-ui-test.mjs extension-identity-test.mjs extension-expiry-test.mjs speed-policy-test.mjs edu-feature-test.mjs edu-ui-test.mjs",
     "db:setup": "node --env-file-if-exists=.env.local scripts/db-setup.mjs",
     "test:extension-browser": "node scripts/test-extension-browser.mjs",
     "extension:id": "node scripts/extension-identity.mjs",
-    "test:hrm-speed": "node scripts/test-hrm-speed.mjs"
+    "test:hrm-speed": "node scripts/test-hrm-speed.mjs",
+    "test:hrm-dual": "node scripts/test-hrm-dual.mjs"
   },
   "engines": {
     "node": "22.x"

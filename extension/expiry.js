@@ -6,7 +6,7 @@ export function createExpiryScheduler({chrome,expire,clock=()=>Date.now(),schedu
  return {sync(state){
   const current=++revision;
   if(timer!==undefined)cancel(timer);timer=undefined;
-  const deadlines=state.user?[state.sessionExpiresAt,state.masterExpiresAt].filter(n=>Number.isFinite(n)&&n>0):[];
+  const deadlines=state.user?[state.sessionExpiresAt,state.masterExpiresAt,state.edu?.expiresAt].filter(n=>Number.isFinite(n)&&n>0):[];
   const deadline=deadlines.length?Math.min(...deadlines):null;
   if(deadline!==null){
    timer=schedule(()=>{if(current===revision)void expire().catch(()=>{});},Math.max(0,deadline-clock()));timer?.unref?.();

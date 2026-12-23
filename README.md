@@ -1,57 +1,55 @@
-# Master Password V2.6.5 — Faster Get Processing
+# Master Password V2.7.0 — Master & EDU Companion
 
-Source ZIP: **Master Password V2.6.5 — Faster Get Processing.zip**.
+Source ZIP: **Master Password V2.7.0 — Master & EDU Companion.zip**. Xây trên ZIP v2.6.5 Boss gửi, bổ sung Get EDU cho web và Chrome extension. **Không cần chạy migration mới. Không cần biến môi trường bắt buộc mới.**
 
-Nền nâng cấp: **Master Password V2.6.3 — Server Session Persistence** do Boss gửi lại. Bản này thay thế gói v2.6.4 đã bàn giao. **Không cần chạy migration mới. Không có biến môi trường bắt buộc mới.**
+## Chức năng
 
-## Tăng tốc xử lý Get
+- Web có hai khung Master/EDU, PC đặt cạnh nhau, mobile xếp dọc. Extension có hai thẻ cùng hiển thị. Mỗi thẻ có Get & Copy, Copy lại, thời gian còn hiệu lực, tiến trình, thời gian xử lý và lỗi riêng; có ô copy thủ công khi clipboard bị chặn.
+- Master tiếp tục dùng luồng hiện có. EDU chọn đúng mục có nhãn “Mật khẩu EDU”, bấm thao tác Copy trên UI và đọc clipboard cùng bộ đếm EDU. Không gọi endpoint HRM suy đoán, không đổi/reset mật khẩu nguồn.
+- RAM cache, pending read và scope cache Neon mã hóa được tách Master/EDU. Ciphertext của loại này không giải mã bằng scope loại kia. Dùng cùng phiên HRM/browser/tab khi có thể nhưng chọn lại đúng mục và timer mỗi lần.
+- Lịch sử ghi GET_MASTER hoặc GET_EDU, hiển thị cột Loại. Tổng số Get và xóa lịch sử tính cả hai. Gate/rate limit 10s riêng theo loại: có thể lấy EDU ngay sau Master mà không phải chờ gate Master; cùng loại vẫn chống bấm lặp. Web/extension giữ một tác vụ Get đang chạy trong giao diện, có thể Copy loại còn hạn trong lúc loại khác đang xử lý.
+- Extension giữ hai mã riêng trong storage.session, không vào storage.local. Hai deadline độc lập; một loại hết hạn không xóa loại còn lại. Logout/hết phiên/thu hồi tài khoản xóa cả hai. Alarm dọn theo deadline gần nhất; không tự Get HRM nền.
+- Badge OK nghĩa là ít nhất một loại còn hạn; rê chuột lên icon xem trạng thái Master/EDU. Mỗi thẻ hiển thị thời hạn riêng. Không xác nhận reset sớm ngoài countdown nguồn.
+- Auto Copy ngay sau Get dùng grant RAM một lần/2s của đúng loại và request đã được xác thực cuối luồng. Copy thủ công/hết grant/worker restart vẫn kiểm tra session; không lưu grant lâu dài hoặc gia hạn phiên.
+- Giữ thời gian chờ v2.6.5: client Get 65s, session 20s, reader HRM 50s, vòng lease 48s, maxDuration hosting 60s. Không thêm deadline 40s. Các giới hạn bảo vệ baseline vẫn tồn tại.
 
-- Dùng lại tab HRM đã đăng nhập trong browser còn hoạt động. Kiểm tra đúng origin, không có form login và còn menu/master trước khi dùng. Nếu hợp lệ, bỏ việc tạo tab, tải HRM và đăng nhập lại. Cache hết hạn vẫn có thể dùng tab này để đọc mã mới.
-- Tab đã đóng, hết phiên hoặc thiếu thành phần sẽ được thay bằng tab mới trước khi đọc. Probe có giới hạn 1,5 giây để chuyển sang tab mới khi tab cũ không phản hồi; thất bại của probe không hủy yêu cầu Get.
-- Auto Copy ngay sau Get dùng kết quả kiểm tra quyền cuối luồng Get, giảm một lượt API session. Grant trong RAM của worker chỉ dùng một lần, tối đa 2 giây, ràng buộc phiên/request. Copy thủ công, hết grant, sai request hoặc restart worker vẫn kiểm tra session server. Không persist grant; không tăng thời hạn mã hoặc đăng nhập. Thu hồi tài khoản ngay trong cửa sổ grant không có thêm lượt xác thực mạng trước Auto Copy.
-- Giữ cache RAM/cache Neon mã hóa của v2.6.3 để dùng mã còn hạn. Không tự Get nền, không gọi HRM định kỳ và không tự bấm Copy lại khi lỗi.
-- Bổ sung timings theo bước trong log thành công: chuẩn bị browser, tạo/probe tab, tải HRM, login, đọc clipboard, admission, cache publish và xác thực cuối luồng. Không ghi mật khẩu/token/nội dung HRM.
+## Cập nhật từ v2.6.5
 
-## Chính sách chờ
+1. Giữ database, tài khoản, SESSION_SECRET và các Environment Variables đang hoạt động. Không chạy lại schema/migration cũ, không reset DB.
+2. Push toàn bộ source và deploy backend v2.7.0: root có package.json, Node 22.x, build `npm run build`, output `dist`. Có API mới `api/edu-password.js`, đã cấu hình include Chromium trong vercel.json.
+3. Chép đè đầy đủ `extension/` vào folder đang Load unpacked, vào `chrome://extensions` → Reload. Backend/extension đều phải là v2.7.0. Không cần gỡ/cài lại, giữ ID **bacfnnkfleabeilomjoflnikekbbcjkg**; không sửa manifest.key/identity.json.
+4. Phiên từ v2.6.5 còn hạn được giữ. Master tạm trong storage.session vẫn dùng đến hạn; EDU bắt đầu ở trạng thái Chưa lấy. Thay cấu hình thời gian đăng nhập chỉ áp dụng khi login mới.
+5. Lần lượt thử Get Master, Get EDU, Copy lại từng loại, hết hạn từng loại, đóng/mở popup và logout. Mã không được lẫn giữa hai khung. Kiểm tra Vercel Logs theo requestId/kind/source/readerMs/timings.
 
-Giữ nguyên v2.6.3: Get web/extension 65 giây, extension session 20 giây, reader HRM 50 giây và vòng chờ lease 48 giây. Không thêm deadline chung 40 giây hoặc hạ client xuống 45 giây. Các mức bảo vệ cũ và maxDuration Vercel vẫn tồn tại; bản này không biến Get thành chờ vô hạn. Test mô phỏng Get hoàn thành ở giây 50 vẫn nhận/copy mã.
+## Cách nhận diện EDU trên HRM và giới hạn xác minh
 
-Tối ưu nhằm bỏ việc lặp lại. Lần khởi động mới vẫn cần mở Chromium/tải HRM/login; tốc độ sản xuất phải đối chiếu log sau deploy. Không cam kết mọi lần Get dưới 10 giây. Phiên extension theo cấu hình admin không giữ Chromium server luôn sống.
+Bộ đọc tìm duy nhất một link/button có nhãn “Mật khẩu EDU” (bỏ phần số đếm và khoảng trắng thừa), sau đó nhận diện timer trong chính link đó. Timer có thể còn rỗng trước lần Copy đầu: ưu tiên ID chứa timer/countdown/counter, rồi phần tử counter có class phù hợp, rồi số đếm đang chạy. Không lấy #timer hoặc a.gen-pass của Master làm đường dự phòng cho EDU. Khi thiếu/không rõ mục EDU hoặc timer, báo EDU_UI_CHANGED thay vì trả nhầm mã.
 
-## Cập nhật từ v2.6.3 hoặc thay gói v2.6.4
+**Đã kiểm tra bằng DOM và Chromium với HRM HTTPS giả lập. Chưa xác minh DOM/Copy của HRM thật trong lần bàn giao này.** Ảnh Boss gửi xác nhận hai mục tồn tại nhưng không chứa HTML/selectors. Nếu HTML thật khác cách nhận diện tự động, quản trị viên có thể cấu hình hai biến server tùy chọn dưới đây theo DOM đã kiểm tra:
 
-1. Deploy toàn bộ source v2.6.5, root có package.json, Node 22.x, build `npm run build`, output `dist`.
-2. Giữ database và Environment Variables đang dùng. Không chạy lại schema/migration cũ hoặc reset DB.
-3. Chép đè toàn bộ file `extension/` vào thư mục Chrome đang Load unpacked → `chrome://extensions` → **Reload**. Kiểm tra backend và extension đều là v2.6.5. Số phiên bản mới giúp tránh giữ nhầm client v2.6.4 từng có thời gian chờ ngắn hơn.
-4. Không cần gỡ/cài lại hoặc đăng nhập lại khi token còn hạn. Không sửa manifest.key/identity.json. ID vẫn là **bacfnnkfleabeilomjoflnikekbbcjkg**.
-5. Thử Get khi cần mã mới, dùng lại sau khi mã hết hạn, Copy lại, mở/đóng popup và kiểm tra phiên theo thời hạn admin. Sau deploy tìm log `master_request_completed` trong Vercel Logs: đối chiếu `source`, `readerMs`, `processingMs`, `timings`, `requestId`.
+| Biến tùy chọn | Cách sử dụng |
+| --- | --- |
+| HRM_EDU_COPY_SELECTOR | CSS selector duy nhất của mục EDU; phần tử vẫn phải có nhãn EDU |
+| HRM_EDU_TIMER_SELECTOR | CSS selector duy nhất của bộ đếm EDU, nhất là khi timer nằm ngoài link |
 
-## Cấu hình
+Không mặc định cần khai báo hai biến này, không suy đoán selector. Không đặt selector trỏ vào mục hoặc bộ đếm Master. Redeploy sau khi thay biến. EDU_UI_CHANGED không có nghĩa là tài khoản sai; Master có thể vẫn hoạt động bình thường.
+
+## Environment Variables
 
 | Biến server | Nội dung |
 | --- | --- |
-| HRM_URL | URL HTTPS đầy đủ đường dẫn HRM nguồn |
-| HRM_USERNAME / HRM_PASSWORD | Tài khoản nguồn, chỉ ở server |
+| HRM_URL | URL HTTPS đầy đủ đường dẫn HRM đang dùng |
+| HRM_USERNAME / HRM_PASSWORD | Tài khoản HRM nguồn, chỉ đặt trên server |
 | ADMIN_USERNAME / ADMIN_PASSWORD | Tài khoản admin app |
-| SESSION_SECRET | Giữ secret đang dùng để bảo toàn phiên/cache |
-| DATABASE_URL | Kết nối Neon/PostgreSQL hiện có |
-| CHROME_EXTENSION_IDS | bacfnnkfleabeilomjoflnikekbbcjkg; chỉ một ID chung |
+| SESSION_SECRET | Secret đang dùng cho phiên/cache, giữ nguyên khi nâng cấp |
+| DATABASE_URL | Kết nối Neon/PostgreSQL đã cấu hình |
+| CHROME_EXTENSION_IDS | bacfnnkfleabeilomjoflnikekbbcjkg; một ID chung cho mọi máy |
 
-Tùy chọn tốc độ mặc định bật khi không khai báo. Chỉ đặt 0 để chẩn đoán rồi redeploy:
+HRM_CACHE_ENABLED, HRM_SHARED_CACHE_ENABLED, HRM_BROWSER_REUSE, HRM_PAGE_REUSE và HRM_LIGHTWEIGHT_BROWSER mặc định bật; đặt 0 chỉ để chẩn đoán. HRM_PASSWORD_KIND là cờ nội bộ của request, không cần khai báo trên Vercel. Không nhập tài khoản HRM, database hoặc secret vào extension.
 
-| Biến tùy chọn | Tác dụng khi bằng 0 |
-| --- | --- |
-| HRM_CACHE_ENABLED | Tắt cache RAM và cache chung |
-| HRM_SHARED_CACHE_ENABLED | Tắt cache database dùng chung |
-| HRM_BROWSER_REUSE | Tắt giữ browser |
-| HRM_PAGE_REUSE | Tắt giữ tab, vẫn giữ browser |
-| HRM_LIGHTWEIGHT_BROWSER | Tải cả ảnh/font/media HRM |
+## Cài mới / phát triển / kiểm tra
 
-Browser/tab chỉ giữ trong instance còn hoạt động: nhàn rỗi tối đa 10 phút, tuổi browser tối đa 30 phút theo baseline. Vercel có thể thay/dừng instance sớm hơn. Không thay region, gói hosting, cấu hình DB hay thêm dịch vụ trả phí trong lần này.
-
-## Cài mới / chạy local / kiểm tra
-
-Node 22.x; giải nén, mở terminal trong thư mục có package.json:
+Node 22.x; giải nén ZIP, mở terminal trong thư mục có package.json:
 
 ```bash
 npm ci
@@ -61,33 +59,33 @@ npm run extension:id
 npm run dev
 ```
 
-Tạo `.env.local` từ `.env.example`, điền cấu hình thật, không commit secret. Local mở `http://127.0.0.1:8787`; cần DB đã có schema và LOCAL_CHROME_PATH để đọc HRM bằng Chrome cục bộ. Xem hướng dẫn GitHub/Vercel/database trong phần lịch sử dưới đây cho cài mới. Nâng cấp này không cần SQL mới.
-
-Kiểm tra Chromium và trang HRM HTTPS giả lập, có đo phần tải trang tránh được:
+Sao chép `.env.example` thành `.env.local`, điền cấu hình thật, không commit secret. Local mở `http://127.0.0.1:8787`, cần DB có schema và LOCAL_CHROME_PATH. Xem phần lịch sử bên dưới cho hướng dẫn tạo DB lần đầu, GitHub và Vercel. Bản nâng này dùng bảng/cột đã có, chỉ thêm giá trị action GET_EDU và scope/gate tương ứng.
 
 ```bash
 npm run test:hrm-speed
+npm run test:hrm-dual
+node scripts/test-dual-layout.mjs
 ```
 
-Cần OpenSSL và thư viện hệ thống cho Chromium. Test không truy cập HRM thật, cố ý đặt trễ điều hướng fixture 350ms; số đo là bằng chứng cơ chế bỏ tải/login lặp lại, không dự báo tốc độ production. Test extension desktop riêng: `EXTENSION_BROWSER_PATH=<đường dẫn Chrome đầy đủ> npm run test:extension-browser`. Headless shell backend không thay Chrome desktop extension. Xem RELEASE-NOTES.md cho kết quả thực tế.
+Các browser test dùng Chromium thật, OpenSSL và HRM giả lập trên localhost; không dùng tài khoản HRM thật. `test:hrm-dual` lấy luân phiên Master/EDU, kiểm tra mã/timer riêng, dùng một browser/tab, nhận EDU lần đầu khi timer rỗng và từ chối fallback khi EDU biến mất. `test:extension-browser` cần Chrome desktop đầy đủ và EXTENSION_BROWSER_PATH; headless shell backend không thay thế test extension desktop.
 
-Cài extension lần đầu: Chrome từ 120 → chrome://extensions → Developer mode → Load unpacked → chọn `extension/` có manifest.json. Giữ folder trên máy. Cài đặt → URL HTTPS gốc của app Vercel (không phải HRM /HeThong) → Lưu/cấp quyền → đăng nhập tài khoản được cấp. Nhiều người dùng chung ID; chỉ tạo thêm tài khoản app.
+Cài extension lần đầu: Chrome từ 120 → chrome://extensions → Developer mode → Load unpacked → chọn `extension/`. Giữ folder trên máy. Cài đặt → URL HTTPS gốc app Vercel (không phải HRM) → Lưu/cấp quyền. Đăng nhập bằng tài khoản được cấp; các tài khoản app hiện có dùng cả hai loại theo cùng kiểm tra quyền/phiên như Master.
 
-## Phiên, lỗi và rollback
+## Lỗi / vận hành / rollback
 
-- Token extension lưu sau login thành công đến hạn admin cấp (1–168 giờ); mở/Get/Copy không kéo dài phiên. Master chỉ lưu storage.session và bị xóa khi hết hạn/đóng Chrome/logout. Badge OK theo deadline nguồn như v2.6.3.
-- Copy thủ công vẫn kiểm tra server, không copy offline để bỏ qua quyền. Auto Copy một lần trong cửa sổ 2 giây dùng kết quả xác thực của chính Get vừa hoàn tất.
-- Cache hit (`source=memory/database`) không mở HRM. `shared` là chờ chung một lần đọc, `hrm` là đọc thật từ tab mới hoặc tab được giữ. Không có hrm_navigation/login_submit trong timings của tab được giữ là bình thường. Timings cha/con có thể bao nhau, không cộng tất cả để ra tổng.
-- Lệch version: cập nhật backend + toàn bộ folder extension cùng v2.6.5 rồi Reload. Giữ ID, không sửa public key.
-- Get vẫn chậm: đối chiếu admission/final_authorization với HRM/browser để xác định DB hay HRM/cold start. Chưa đủ dữ liệu production để nói phần nào tốn nhiều giây nhất.
-- Tab giữ có vấn đề: tạm đặt HRM_PAGE_REUSE=0 rồi redeploy để chẩn đoán. Luồng quay lại tải tab mới mỗi lần đọc như v2.6.3.
-- Rollback backend và extension cùng v2.6.3, giữ DB/SESSION_SECRET; không cần migration ngược hoặc reset dữ liệu.
+- Lệch version: deploy backend và Reload đầy đủ extension cùng v2.7.0. Không trộn folder extension cũ/mới.
+- EDU_UI_CHANGED: kiểm tra mục EDU/timer trong DOM HRM thực tế và cấu hình selectors nếu cần. Không giảm xác thực hoặc đổi sang đọc timer Master.
+- Lỗi một loại: thử lại đúng thẻ đó; không xóa/ghi đè mã còn hạn của loại khác. Không tự bấm Copy HRM lặp lại sau lỗi.
+- Cache hit không mở HRM. Log kind phân biệt master/edu; source phân biệt hrm/memory/database/shared. Timings có thể lồng nhau, không cộng mọi nhãn để ra tổng. Không log mã/token/nội dung trang.
+- Browser/tab chỉ sống trong instance còn hoạt động; tuổi 30 phút/nhàn rỗi 10 phút như baseline, hosting có thể dừng sớm. Không cam kết Get mới luôn dưới 10 giây.
+- Logout/đổi URL/hết phiên xóa hai mã tạm. Clipboard đã copy ra ngoài không tự bị thu hồi. Badge OK có thể còn khi một loại hết hạn vì loại còn lại vẫn hợp lệ.
+- Rollback cả backend/extension về v2.6.5, giữ DB/secret, không reset. Các dòng GET_EDU đã ghi vẫn nằm trong DB nhưng giao diện v2.6.5 cũ không hiển thị chúng; bản v2.7.0 hiển thị lại được.
 
-Chưa push GitHub/deploy tài khoản Boss. Chưa đo Vercel/HRM thật hoặc chạy extension Chrome desktop đầy đủ trong môi trường này.
+Chưa push GitHub/deploy tài khoản Boss. Chưa nghiệm thu HRM thật hoặc Chrome desktop extension đầy đủ trong phiên này.
 
-## Kế tiếp đề xuất
+## Tiếp theo đề xuất
 
-**V2.6.6 — Extension Setup & Reliability Polish**: kiểm tra kết nối tại Cài đặt và hướng dẫn lỗi theo bước. Chưa xây dựng. Gửi ZIP v2.6.5 mới nhất khi muốn tiếp tục.
+**V2.7.1 — Extension Setup & Reliability Polish**: kiểm tra kết nối ở Cài đặt và hướng dẫn lỗi theo bước sau nghiệm thu EDU. Chưa xây dựng; gửi ZIP v2.7.0 mới nhất để tiếp tục.
 
 ---
 
